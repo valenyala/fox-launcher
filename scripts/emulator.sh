@@ -17,6 +17,8 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Absolute, so the re-exec below still finds the script after the cd (run as ./emulator.sh from scripts/).
+self="$root/scripts/$(basename "${BASH_SOURCE[0]}")"
 cd "$root"
 
 if ! command -v emulator >/dev/null 2>&1; then
@@ -24,7 +26,7 @@ if ! command -v emulator >/dev/null 2>&1; then
         echo "fox emulator: no emulator and no nix on PATH — run 'nix develop .#emulator' first" >&2
         exit 1
     fi
-    exec nix develop .#emulator -c "$0" "$@"
+    exec nix develop .#emulator -c "$self" "$@"
 fi
 
 apis=(33 37)
@@ -123,5 +125,5 @@ case "${1:-}" in
     start) shift; start "$@" ;;
     stop) shift; stop "$@" ;;
     list) list ;;
-    *) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+    *) sed -n '2,16p' "$self" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
