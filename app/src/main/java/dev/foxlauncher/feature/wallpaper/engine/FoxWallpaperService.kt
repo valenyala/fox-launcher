@@ -147,7 +147,8 @@ class FoxWallpaperService : WallpaperService() {
                     rotationEntries.flow,
                     settings.crossfadeMs,
                     keyguard.locked,
-                ) { (active, lockActive), entries, ms, locked ->
+                    settings.showPrivateWallpapers,
+                ) { (active, lockActive), entries, ms, locked, showPrivate ->
                     fadeMs = ms
                     // The lock screen's picture shows while locked, if the lock screen shows this wallpaper; the preview never.
                     val showing = EntryTargets.showing(
@@ -156,6 +157,7 @@ class FoxWallpaperService : WallpaperService() {
                         homeActive = active,
                         lockActive = lockActive,
                         entries = entries.map { it.id to it.target },
+                        privateIds = RotationEntries.privateIds(entries, showPrivate),
                     )
                     Triple(showing.id, showing.lockPicture, entries.firstOrNull { it.id == showing.id }?.framing)
                 }

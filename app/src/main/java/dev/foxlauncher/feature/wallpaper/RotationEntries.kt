@@ -20,4 +20,10 @@ class RotationEntries @Inject constructor(private val dao: WallpaperDao, private
     @OptIn(ExperimentalCoroutinesApi::class)
     val flow: Flow<List<WallpaperEntryEntity>> =
         settings.showPrivateWallpapers.distinctUntilChanged().flatMapLatest { dao.observeRotationEntries(it) }
+
+    companion object {
+        /** The private pictures among [entries] while the switch is on ([show]): the home screen then shows only those (see [EntryTargets.home]). */
+        fun privateIds(entries: List<WallpaperEntryEntity>, show: Boolean): Set<Long> =
+            if (show) entries.filter { it.isPrivate }.mapTo(HashSet()) { it.id } else emptySet()
+    }
 }

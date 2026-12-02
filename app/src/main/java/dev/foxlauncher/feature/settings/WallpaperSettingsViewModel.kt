@@ -113,14 +113,15 @@ class WallpaperSettingsViewModel @Inject constructor(
         },
         rotationEntries.flow,
         combine(settings.activeWallpaperEntryId, settings.lockActiveWallpaperEntryId, ::Pair),
-    ) { base, sourceList, entries, (active, lockActive) ->
+        settings.showPrivateWallpapers,
+    ) { base, sourceList, entries, (active, lockActive), showPrivate ->
         val targets = entries.map { it.id to it.target }
         base.copy(
             sources = sourceList,
             entries = entries.map {
                 WallpaperEntryUi(it.id, sources.thumbnailModel(it.uri), it.displayName, it.failedCount >= WallpaperEntryEntity.MAX_FAILURES, it.framing, it.target, it.isPrivate)
             },
-            showingId = WallpaperPlaylist.showing(active, EntryTargets.home(targets)),
+            showingId = WallpaperPlaylist.showing(active, EntryTargets.home(targets, RotationEntries.privateIds(entries, showPrivate))),
             lockShowingId = WallpaperPlaylist.showing(lockActive, EntryTargets.lock(targets)),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), WallpaperSettingsUiState())

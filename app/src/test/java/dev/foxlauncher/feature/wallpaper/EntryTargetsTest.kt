@@ -26,6 +26,27 @@ class EntryTargetsTest {
     }
 
     @Test
+    fun withTheSwitchOnHomeTakesOnlyItsPrivateImages() {
+        assertEquals(listOf(3L, 4L), EntryTargets.home(entries, privateIds = setOf(2L, 3L, 4L)))
+    }
+
+    @Test
+    fun withTheSwitchOnButNoPrivateImageAimedAtHomeItTakesAllOfItsImages() {
+        assertEquals(listOf(1L, 3L, 4L), EntryTargets.home(entries, privateIds = setOf(2L)))
+    }
+
+    @Test
+    fun privateImagesDoNotNarrowTheLockScreen() {
+        assertEquals(listOf(2L, 3L), EntryTargets.lock(entries))
+    }
+
+    @Test
+    fun unlockedWithTheSwitchOnALeftOutHomePictureFallsBackToTheFirstPrivateOne() {
+        val showing = EntryTargets.showing(locked = false, foxOnLock = true, homeActive = 1L, lockActive = 2L, entries = entries, privateIds = setOf(4L))
+        assertEquals(EntryTargets.Showing(4L, lockPicture = false), showing)
+    }
+
+    @Test
     fun lockIsEmptyWhenNoneIsAimedAtIt() {
         assertEquals(emptyList(), EntryTargets.lock(listOf(1L to HOME)))
     }

@@ -107,7 +107,7 @@ class RotationScheduler @Inject constructor(
 
     /** The home screen's rotation as stored, over its images that can be shown, at the entry on screen. */
     private suspend fun homePlaylist(entries: List<WallpaperEntryEntity>): WallpaperPlaylist {
-        val ids = EntryTargets.home(entries.map { it.id to it.target })
+        val ids = EntryTargets.home(entries.map { it.id to it.target }, privateIds(entries))
         val state = settings.playlistState.first()
         // What the engine shows: the active entry or, before the first change or once it went away, the first one.
         val onScreen = WallpaperPlaylist.showing(settings.activeWallpaperEntryId.first(), ids)
@@ -150,7 +150,10 @@ class RotationScheduler @Inject constructor(
     }
 
     private suspend fun homeShowing(entries: List<WallpaperEntryEntity>): Long? =
-        WallpaperPlaylist.showing(settings.activeWallpaperEntryId.first(), EntryTargets.home(entries.map { it.id to it.target }))
+        WallpaperPlaylist.showing(settings.activeWallpaperEntryId.first(), EntryTargets.home(entries.map { it.id to it.target }, privateIds(entries)))
+
+    private suspend fun privateIds(entries: List<WallpaperEntryEntity>): Set<Long> =
+        RotationEntries.privateIds(entries, settings.showPrivateWallpapers.first())
 
     private suspend fun lockShowing(entries: List<WallpaperEntryEntity>): Long? =
         WallpaperPlaylist.showing(settings.lockActiveWallpaperEntryId.first(), EntryTargets.lock(entries.map { it.id to it.target }))
@@ -175,7 +178,10 @@ class RotationScheduler @Inject constructor(
         privateChanged()
     }
 
-    /** The private pictures came or went (the switch, or a picture marked): a still home image is replaced now, the lock screen at its next screen off. */
+    /**
+     * The private pictures came or went (the switch, or a picture marked); while the switch is on the home
+     * screen shows only private ones. A still home image is replaced now, the lock screen at its next screen off.
+     */
     fun privateChanged() = showingRemoved()
 
     /** Aims entry [entryId] at the home screen, the lock screen or both. The lock screen catches up at its next screen off. */
