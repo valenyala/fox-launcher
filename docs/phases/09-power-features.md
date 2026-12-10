@@ -49,3 +49,12 @@ Each task is independent and opt-in for the user. Do not start this phase before
   Opening one from Fox shows the buttons first (waiting for the overlay to apply, so the app starts in the new mode);
   the home's `onStart` hides them again. Apps opened any other way are left alone. Pure `ButtonApps` (matching, when
   to show, when to hide) unit tested. First built the other way round (apps without buttons), reversed by the user.
+
+## 9.8 Fox's own button bar for apps with buttons (user request, 2026-12-10, ADR-29)
+- A listed app opened from Fox gets Fox's bar (Back, Home, Recents) over its bottom instead of the system's buttons:
+  no wait before the launch, no relaunch. The accessibility service draws it in place of the edge strips; the home's
+  `onStart` takes it down. It covers the strip under the keyboard, not the keys. Without the service a listed app
+  opens with gestures.
+  Pure `NavWindows` unit tested.
+- Device: open a listed app from home → bar at once, no relaunch; each button acts; tap a text field → the keyboard's
+  bottom row sits above the bar and works; Home → bar gone, strips back in other apps.

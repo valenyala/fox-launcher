@@ -128,7 +128,22 @@ class FoxSettings @Inject constructor(
         Unit
     }
 
-    /** Whether Fox showed the navigation buttons to open such an app, so that home hides them again. */
+    /**
+     * Whether Fox opened such an app with its own button bar over it (task 9.8, ADR-29): the bar
+     * stays up, over whatever app is in front, until the home shows again.
+     */
+    val buttonBarByFox: Flow<Boolean> = dataStore.data.map { it[Keys.BUTTON_BAR_BY_FOX] ?: false }
+
+    suspend fun setButtonBarByFox(up: Boolean) = withContext(io) {
+        dataStore.edit { it[Keys.BUTTON_BAR_BY_FOX] = up }
+        Unit
+    }
+
+    /**
+     * Whether Fox showed the system's navigation buttons to open such an app (task 9.7), so that
+     * home hides them again. Fox draws its own bar since task 9.8; this only finishes a record an
+     * older version left.
+     */
     val buttonsShownByFox: Flow<Boolean> = dataStore.data.map { it[Keys.BUTTONS_SHOWN_BY_FOX] ?: false }
 
     suspend fun setButtonsShownByFox(shown: Boolean) = withContext(io) {
@@ -315,6 +330,7 @@ class FoxSettings @Inject constructor(
         val HIDDEN_APPS = stringSetPreferencesKey("hidden_apps")
         val BUTTON_APPS = stringSetPreferencesKey("button_apps")
         val BUTTONS_SHOWN_BY_FOX = booleanPreferencesKey("buttons_shown_by_fox")
+        val BUTTON_BAR_BY_FOX = booleanPreferencesKey("button_bar_by_fox")
         val HOME_COLUMNS = intPreferencesKey("home_columns")
         val HOME_ROWS = intPreferencesKey("home_rows")
         val DOCK_SLOTS = intPreferencesKey("dock_slots")

@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
  * gestures on, another app, one of Fox's settings screens or the open drawer is in front (the home
  * has its own gestures), the screen is on and unlocked (the lock screen keeps its edges to itself), and that
  * app is not one Fox opened with the navigation buttons (task 9.7: the user wants buttons there).
+ * Over such an app Fox puts up its own button bar instead (task 9.8, ADR-29), [NavWindows] decides.
  */
 class NavigationGestures @Inject constructor(
     private val settings: FoxSettings,
@@ -48,17 +49,18 @@ class NavigationGestures @Inject constructor(
                     homeVisibility.homeGesturesInFront,
                     screenUnlocked(service),
                     settings.buttonsShownByFox,
-                ) { on, homeInFront, unlocked, buttonApp ->
-                    on && !homeInFront && unlocked && !buttonApp
+                    settings.buttonBarByFox,
+                ) { on, homeInFront, unlocked, systemButtons, bar ->
+                    NavWindows.of(on, homeInFront, unlocked, systemButtons, bar)
                 }
                     // The home pauses and resumes around each new intent (a Home press on the home):
-                    // only a pause that lasts puts the strips up. Taking them down is immediate.
-                    .transformLatest { wanted ->
-                        if (wanted) delay(SHOW_DELAY_MS)
-                        emit(wanted)
+                    // only a pause that lasts puts windows up. Taking them down is immediate.
+                    .transformLatest { windows ->
+                        if (windows != NavWindows.NONE) delay(SHOW_DELAY_MS)
+                        emit(windows)
                     }
                     .distinctUntilChanged()
-                    .collect { wanted -> if (wanted) overlay.show() else overlay.hide() }
+                    .collect { windows -> overlay.show(windows) }
             } finally {
                 overlay.release()
             }

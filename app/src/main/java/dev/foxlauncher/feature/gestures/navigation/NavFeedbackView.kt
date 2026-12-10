@@ -5,12 +5,10 @@ import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
-import android.os.Build
 import android.os.SystemClock
 import android.view.View
 import android.view.animation.DecelerateInterpolator
@@ -158,7 +156,7 @@ internal class NavFeedbackView(context: Context, private val holdMs: Long) : Vie
         val fade = if (performed != null) 1f - exit else 1f
         val opacity = ((reveal * 2f).coerceAtMost(1f) * fade * 255).toInt()
         val scale = if (performed != null) 1f + PERFORMED_SWELL * exit else 1f
-        val colors = colors()
+        val colors = NavColors.of(context)
 
         canvas.save()
         canvas.scale(scale, scale, cx, cy)
@@ -210,24 +208,6 @@ internal class NavFeedbackView(context: Context, private val holdMs: Long) : Vie
         if (filled < 1f) postInvalidateOnAnimation()
     }
 
-    private class Colors(val surface: Int, val onSurface: Int, val accent: Int, val onAccent: Int)
-
-    /** The system's dark mode and, from Android 12, its accent; Fox orange before that. */
-    private fun colors(): Colors {
-        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-        val accent = when {
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
-                context.getColor(if (night) android.R.color.system_accent1_200 else android.R.color.system_accent1_600)
-            night -> FOX_ORANGE_ON_DARK
-            else -> FOX_ORANGE
-        }
-        return if (night) {
-            Colors(surface = DARK_SURFACE, onSurface = DARK_ON_SURFACE, accent = accent, onAccent = DARK_ON_ACCENT)
-        } else {
-            Colors(surface = LIGHT_SURFACE, onSurface = LIGHT_ON_SURFACE, accent = accent, onAccent = LIGHT_ON_ACCENT)
-        }
-    }
-
     private companion object {
         const val BUBBLE_RADIUS_DP = 22
         const val GLYPH_DP = 8
@@ -246,15 +226,5 @@ internal class NavFeedbackView(context: Context, private val holdMs: Long) : Vie
         const val SURFACE_ALPHA = 240
         const val SHADOW_DP = 4
         const val SHADOW_ALPHA = 70
-
-        // Fox's own theme (core/ui/theme/Color.kt): FoxOrange and the dark scheme's primary.
-        const val FOX_ORANGE = 0xFFE8622A.toInt()
-        const val FOX_ORANGE_ON_DARK = 0xFFFFB59B.toInt()
-        const val LIGHT_SURFACE = 0xFFF4F1EE.toInt()
-        const val LIGHT_ON_SURFACE = 0xFF2B2119.toInt()
-        const val LIGHT_ON_ACCENT = 0xFFFFFFFF.toInt()
-        const val DARK_SURFACE = 0xFF2E2622.toInt()
-        const val DARK_ON_SURFACE = 0xFFF1DFD7.toInt()
-        const val DARK_ON_ACCENT = 0xFF2B1206.toInt()
     }
 }

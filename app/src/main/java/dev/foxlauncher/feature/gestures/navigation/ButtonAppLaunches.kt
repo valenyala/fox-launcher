@@ -2,6 +2,7 @@ package dev.foxlauncher.feature.gestures.navigation
 
 import dev.foxlauncher.core.common.ApplicationScope
 import dev.foxlauncher.core.data.settings.FoxSettings
+import dev.foxlauncher.feature.gestures.system.FoxAccessibilityService
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -15,10 +16,11 @@ import kotlinx.coroutines.sync.withLock
 
 /**
  * Opens the apps the user listed with the navigation buttons while they are hidden elsewhere (task
- * 9.7, user request, ADR-24): Fox shows the buttons first, so the app starts with them instead of
- * relaunching under the change, and hides them again when its home shows. Only Fox's own launches
- * count (home, dock, folders, drawer, gestures); an app opened from a notification or Recents leaves
- * the buttons as they are. When Fox cannot change them (no Shizuku, no adb grant) every app opens as usual.
+ * 9.7, user request, ADR-24): Fox puts its own button bar over the app (task 9.8, ADR-29), drawn
+ * by its accessibility service, and takes it down when its home shows. The system's navigation is
+ * never switched for an app any more: that delayed the launch and relaunched apps. Only Fox's own
+ * launches count (home, dock, folders, drawer, gestures); an app opened from a notification or
+ * Recents gets no bar. Without the accessibility service every app opens as usual, with gestures.
  */
 @Singleton
 class ButtonAppLaunches @Inject constructor(
@@ -32,29 +34,32 @@ class ButtonAppLaunches @Inject constructor(
     private val mutex = Mutex()
 
     /**
-     * Runs [open] for [packageName]'s app or shortcut: straight away, unless the app is listed and
-     * Fox can change the buttons; then once the buttons show, off the main thread, which is busy for
-     * most of a second applying the change to Fox's own home (POCO F3), while starting an app works
-     * from any thread.
+     * Runs [open] for [packageName]'s app or shortcut, at once. For a listed app, while the system's
+     * buttons are hidden and the service is bound, it records first that the bar is owed: the
+     * service puts it up as the home leaves. The record is written off the main thread, and the
+     * app opened after it, which works from any thread.
      */
     fun open(packageName: String, userSerial: Long, open: () -> Unit) {
-        if (!navigationButtons.canChange() || !ButtonApps.isListed(apps.value, packageName, userSerial)) {
+        if (!FoxAccessibilityService.connected.value || !ButtonApps.isListed(apps.value, packageName, userSerial)) {
             open()
             return
         }
         scope.launch {
             mutex.withLock {
-                val show = ButtonApps.showBeforeOpening(listed = true, hiddenNow = navigationButtons.isHidden())
-                if (show && navigationButtons.setHidden(false, awaitApplied = true)) settings.setButtonsShownByFox(true)
+                if (ButtonApps.showBeforeOpening(listed = true, hiddenNow = navigationButtons.isHidden())) settings.setButtonBarByFox(true)
             }
             open()
         }
     }
 
-    /** From the home's `onStart`: the buttons hide again if Fox showed them for an app; it tries again next time if it cannot now. */
+    /**
+     * From the home's `onStart`: the bar comes down. The system's buttons hide again if an older Fox
+     * showed them for an app (task 9.7); it tries again next time if it cannot now.
+     */
     fun onHomeShown() {
         scope.launch {
             mutex.withLock {
+                if (settings.buttonBarByFox.first()) settings.setButtonBarByFox(false)
                 if (!settings.buttonsShownByFox.first()) return@withLock
                 val hide = ButtonApps.hideOnHome(shownByFox = true, hiddenNow = navigationButtons.isHidden())
                 if (!hide || navigationButtons.setHidden(true)) settings.setButtonsShownByFox(false)
@@ -62,8 +67,13 @@ class ButtonAppLaunches @Inject constructor(
         }
     }
 
-    /** The user set the buttons themselves with the switch: home leaves them as they are. */
+    /** The user set the buttons themselves with the switch: home leaves them as they are, and the bar comes down. */
     fun forget() {
-        scope.launch { mutex.withLock { settings.setButtonsShownByFox(false) } }
+        scope.launch {
+            mutex.withLock {
+                settings.setButtonsShownByFox(false)
+                settings.setButtonBarByFox(false)
+            }
+        }
     }
 }

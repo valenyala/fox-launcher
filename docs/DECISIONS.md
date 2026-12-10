@@ -221,6 +221,7 @@ in `configChanges`, so it takes the new resources in place instead of relaunchin
 F3); its colours follow the system palette the same way, through `FoxTheme` re-reading them on the new configuration.
 
 ## ADR-24 Apps with navigation buttons switch the mode around Fox's own launches
+**Superseded in part by ADR-29** (2026-12-10): listed apps get Fox's own button bar; the system's mode is no longer switched for them.
 The user asked (2026-10-14, task 9.7) for full-screen gestures by default and a list of apps that keep the buttons
 (first built the other way round, a list of apps without them; the user reversed it the same day). Any change of
 navigation mode swaps an overlay and relaunches the activities that do not declare `assetsPaths` (ADR-23), so the mode
@@ -275,6 +276,23 @@ Extends ADR-27. When Fox's live wallpaper is on the lock screen too, the engine 
 keyguard is up (`KeyguardState`) and crossfades to the home rotation's at the unlock; the lock picture contributes no
 colours. Fox writes no `FLAG_LOCK` still then. The settings suggest "Home screen and lock screen" while a picture targets
 the lock screen and Fox is not on it. A still lock image (another lock wallpaper, or no live wallpaper) still jumps.
+
+## ADR-29 Apps with buttons get Fox's own button bar, not the system's buttons
+
+Supersedes ADR-24's switch of the system's navigation for listed apps (user, 2026-12-10, after asking for a smoother
+change between apps with and without buttons). Switching the system's mode delayed every listed launch (169–361 ms on
+the POCO F3) and relaunched apps that do not handle `screenSize` (PLATFORM-NOTES G), and neither can be removed. Now
+`ButtonAppLaunches` opens a listed app at once and records `button_bar_by_fox`; while that stands, the accessibility
+service puts up `NavButtonBar` (Back, Home, Recents, `performGlobalAction`) in place of the edge strips, a fifth
+`TYPE_ACCESSIBILITY_OVERLAY` window on the strips' thread, 48 dp high at the bottom; the home's `onStart` clears it.
+`NavWindows` (pure, tested) picks strips, bar or nothing. The system's mode stays as the user set it with 9.6's switch.
+Accepted, all binding: the bar covers the bottom 48 dp of the app (an overlay cannot shrink another app's window);
+it stays over any app reached from the listed one until the home shows, as ADR-24's buttons did; it sits above the
+keyboard and gets no keyboard insets (fox-api37), but in gesture navigation the system keeps a strip under the keys
+for the keyboard's own Back, and the bar covers that strip, not the keys (its Back closes the keyboard); without the
+accessibility service a listed app opens with gestures (the user chose this over keeping the system switch as a
+fallback). Rejected: a `SYSTEM_ALERT_WINDOW` window, which would sit under the keyboard but needs another permission
+(ADR-20). A `buttons_shown_by_fox` record left by an older version is still finished by the home.
 
 ## Dependency log
 (append `- <lib> <version> — reason` when adding a dependency)

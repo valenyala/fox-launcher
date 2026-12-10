@@ -32,7 +32,11 @@ import dev.foxlauncher.feature.gestures.classifier.PointerSample
  * All four windows live on a thread of their own: their touches, the feedback's frames and adding
  * and removing them never wait for Fox's main thread, nor hold it up. Home from another app brings
  * the home back while the strips come down, and removing them on the main thread cost the home
- * 25–56 ms before its first frame (POCO F3). [show], [hide] and [release] post to that thread.
+ * 25–56 ms before its first frame (POCO F3). [show] and [release] post to that thread.
+ *
+ * A fifth window, the [NavButtonBar], takes the strips' place over an app the user listed with
+ * buttons (task 9.8, ADR-29). It covers the strip the system keeps under the keyboard in gesture
+ * navigation, not the keys; it gets no keyboard insets, being above the keyboard (fox-api37).
  */
 class NavigationOverlay(private val context: Context, private val perform: (NavAction) -> Unit) {
 
@@ -57,20 +61,36 @@ class NavigationOverlay(private val context: Context, private val perform: (NavA
         EdgeStrip(context, edge, NavGestureClassifier(edge, config), ::onResult, ::onTouched).also { it.layoutParams = params(edge) }
     }
 
-    fun show() {
-        handler.post(::addWindows)
-    }
+    private val bar = NavButtonBar(context, perform).also { it.layoutParams = barParams() }
 
-    fun hide() {
-        handler.post(::removeWindows)
+    /** Puts up [windows] and takes the others down. */
+    fun show(windows: NavWindows) {
+        handler.post {
+            if (windows.strips) addWindows() else removeWindows()
+            if (windows.bar) addBar() else removeBar()
+        }
     }
 
     /** Takes the windows down for good and ends their thread. */
     fun release() {
         handler.post {
             removeWindows()
+            removeBar()
             thread.quitSafely()
         }
+    }
+
+    private fun addBar() {
+        if (bar.parent != null) return
+        try {
+            windowManager.addView(bar, bar.layoutParams)
+        } catch (e: WindowManager.BadTokenException) {
+            FoxLog.w("Navigation bar not added", e)
+        }
+    }
+
+    private fun removeBar() {
+        if (bar.parent != null) windowManager.removeViewImmediate(bar)
     }
 
     // A strip's parent is its window's ViewRootImpl from addView to removeView. isAttachedToWindow
@@ -124,6 +144,26 @@ class NavigationOverlay(private val context: Context, private val perform: (NavA
             // The feedback window covers the screen from its corner, so raw coordinates are its own.
             feedback.update(event.rawX, event.rawY, progress, classifier.isArmed, classifier.holdDeadline(), classifier.isHeld)
         }
+    }
+
+    private fun barParams() = WindowManager.LayoutParams(
+        WindowManager.LayoutParams.MATCH_PARENT,
+        (NavButtonBar.HEIGHT_DP * density).toInt(),
+        WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+        PixelFormat.TRANSLUCENT,
+    ).apply {
+        gravity = Gravity.BOTTOM or Gravity.LEFT
+        layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            // Down to the screen's edge, over the gesture handle.
+            fitInsetsTypes = 0
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        }
+        title = "Fox navigation buttons"
     }
 
     private fun feedbackParams() = WindowManager.LayoutParams(
