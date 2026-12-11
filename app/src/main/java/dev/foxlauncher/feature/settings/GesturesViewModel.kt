@@ -42,6 +42,8 @@ data class GesturesUiState(
     val showMiuiLockHint: Boolean = false,
     /** Back, Home and Recents from the screen edges in other apps (task 3.8). */
     val navigationGestures: Boolean = false,
+    /** The floating dot in other apps (task 9.9). */
+    val navDot: Boolean = false,
 )
 
 /** Gesture settings (task 3.5): every gesture with its action, editable. */
@@ -61,8 +63,8 @@ class GesturesViewModel @Inject constructor(
         appRepository.apps,
         statusChecks,
         FoxAccessibilityService.connected,
-        settings.navigationGestures,
-    ) { map, apps, _, _, navigationGestures ->
+        combine(settings.navigationGestures, settings.navDot) { gestures, dot -> gestures to dot },
+    ) { map, apps, _, _, (navigationGestures, navDot) ->
         GesturesUiState(
             rows = EDITABLE_GESTURES.map { GestureRow(it, map[it] ?: GestureAction.None) }.toImmutableList(),
             apps = apps,
@@ -70,6 +72,7 @@ class GesturesViewModel @Inject constructor(
             autoRestart = accessibilityRepair.isAvailable,
             showMiuiLockHint = IS_XIAOMI,
             navigationGestures = navigationGestures,
+            navDot = navDot,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), GesturesUiState())
 
@@ -91,6 +94,10 @@ class GesturesViewModel @Inject constructor(
 
     fun setNavigationGestures(enabled: Boolean) {
         viewModelScope.launch { settings.setNavigationGestures(enabled) }
+    }
+
+    fun setNavDot(enabled: Boolean) {
+        viewModelScope.launch { settings.setNavDot(enabled) }
     }
 
     fun resetGestures() {

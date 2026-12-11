@@ -1,6 +1,7 @@
 package dev.foxlauncher.feature.settings
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,6 +69,7 @@ object GesturesTestTags {
     const val APP_CHOOSER = "gestures_app_chooser"
     const val SHORTCUT_PICKER = "gestures_shortcut_picker"
     const val NAVIGATION_SWITCH = "gestures_navigation_switch"
+    const val DOT_SWITCH = "gestures_dot_switch"
 }
 
 @Composable
@@ -93,6 +95,7 @@ fun GesturesScreen(
         modifier = modifier,
         onRestartService = viewModel::restartService,
         onSetNavigationGestures = viewModel::setNavigationGestures,
+        onSetNavDot = viewModel::setNavDot,
     )
 }
 
@@ -101,8 +104,8 @@ fun GesturesScreen(
  * goes through an app chooser, "Open an app shortcut…" through the chooser and then that app's
  * shortcuts. Actions that need the accessibility service carry a shield, and the service's status
  * heads the list with a way to turn it on. Above the home gestures, the switch for the navigation
- * gestures in other apps (task 3.8); turning it on while the service is not running shows how to
- * turn the service on.
+ * gestures in other apps (task 3.8) and the one for the floating dot (task 9.9); turning either on
+ * while the service is not running shows how to turn the service on.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -116,6 +119,7 @@ fun GesturesContent(
     modifier: Modifier = Modifier,
     onRestartService: () -> Unit = {},
     onSetNavigationGestures: (Boolean) -> Unit = {},
+    onSetNavDot: (Boolean) -> Unit = {},
     iconContent: @Composable (AppEntry) -> Unit = { AppIcon(it, ROW_ICON_SIZE.dp) },
 ) {
     val appsByKey = remember(state.apps) { state.apps.associateBy { it.key } }
@@ -172,6 +176,20 @@ fun GesturesContent(
                         accessibilityOn = serviceOn,
                         onToggle = { on ->
                             onSetNavigationGestures(on)
+                            if (on && !serviceOn) showDisclosure = true
+                        },
+                    )
+                }
+                item {
+                    val serviceOn = state.accessibility == AccessibilityStatus.ON
+                    ServiceSwitchRow(
+                        title = R.string.gestures_dot,
+                        summary = R.string.gestures_dot_summary,
+                        isOn = state.navDot,
+                        accessibilityOn = serviceOn,
+                        testTag = GesturesTestTags.DOT_SWITCH,
+                        onToggle = { on ->
+                            onSetNavDot(on)
                             if (on && !serviceOn) showDisclosure = true
                         },
                     )
@@ -306,9 +324,29 @@ private fun AutoRestartRow(isOn: Boolean, showMiuiLockHint: Boolean) {
 /** The switch for Back, Home and Recents from the screen edges in other apps (task 3.8). */
 @Composable
 private fun NavigationGesturesRow(isOn: Boolean, accessibilityOn: Boolean, onToggle: (Boolean) -> Unit) {
+    ServiceSwitchRow(
+        title = R.string.gestures_navigation,
+        summary = R.string.gestures_navigation_summary,
+        isOn = isOn,
+        accessibilityOn = accessibilityOn,
+        testTag = GesturesTestTags.NAVIGATION_SWITCH,
+        onToggle = onToggle,
+    )
+}
+
+/** A switch for something the accessibility service does in other apps, with the service's shield. */
+@Composable
+private fun ServiceSwitchRow(
+    @StringRes title: Int,
+    @StringRes summary: Int,
+    isOn: Boolean,
+    accessibilityOn: Boolean,
+    testTag: String,
+    onToggle: (Boolean) -> Unit,
+) {
     ListItem(
-        headlineContent = { Text(stringResource(R.string.gestures_navigation)) },
-        supportingContent = { Text(stringResource(R.string.gestures_navigation_summary)) },
+        headlineContent = { Text(stringResource(title)) },
+        supportingContent = { Text(stringResource(summary)) },
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ShieldIcon(accessibilityOn)
@@ -319,7 +357,7 @@ private fun NavigationGesturesRow(isOn: Boolean, accessibilityOn: Boolean, onTog
         },
         modifier = Modifier
             .toggleable(value = isOn, role = Role.Switch, onValueChange = onToggle)
-            .testTag(GesturesTestTags.NAVIGATION_SWITCH),
+            .testTag(testTag),
     )
 }
 

@@ -30,7 +30,8 @@ import kotlinx.coroutines.launch
  * gestures on, another app, one of Fox's settings screens or the open drawer is in front (the home
  * has its own gestures), the screen is on and unlocked (the lock screen keeps its edges to itself), and that
  * app is not one Fox opened with the navigation buttons (task 9.7: the user wants buttons there).
- * Over such an app Fox puts up its own button bar instead (task 9.8, ADR-29), [NavWindows] decides.
+ * Over such an app Fox puts up its dot with Back, Home and Recents instead (task 9.8, ADR-29), and
+ * the dot with volume over every app when the user turned it on (task 9.9, ADR-30); [NavWindows] decides.
  */
 class NavigationGestures @Inject constructor(
     private val settings: FoxSettings,
@@ -41,17 +42,25 @@ class NavigationGestures @Inject constructor(
     /** Runs for [service] until the returned job is cancelled, which takes the overlay down. */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun start(service: AccessibilityService): Job {
-        val overlay = NavigationOverlay(service) { action -> service.performGlobalAction(action.globalAction) }
-        return CoroutineScope(main).launch {
+        val scope = CoroutineScope(main)
+        val overlay = NavigationOverlay(
+            context = service,
+            perform = { action -> service.performGlobalAction(action.globalAction) },
+            onDotMoved = { position -> scope.launch { settings.setNavDotPosition(position.encode()) } },
+        )
+        return scope.launch {
             try {
+                launch {
+                    settings.navDotPosition.collect { overlay.moveDot(NavDotPosition.decode(it) ?: NavDotPosition.DEFAULT) }
+                }
                 combine(
-                    settings.navigationGestures,
+                    combine(settings.navigationGestures, settings.navDot) { gestures, dot -> gestures to dot },
                     homeVisibility.homeGesturesInFront,
                     screenUnlocked(service),
                     settings.buttonsShownByFox,
                     settings.buttonBarByFox,
-                ) { on, homeInFront, unlocked, systemButtons, bar ->
-                    NavWindows.of(on, homeInFront, unlocked, systemButtons, bar)
+                ) { (gestures, dot), homeInFront, unlocked, systemButtons, listed ->
+                    NavWindows.of(gestures, dot, homeInFront, unlocked, systemButtons, listed)
                 }
                     // The home pauses and resumes around each new intent (a Home press on the home):
                     // only a pause that lasts puts windows up. Taking them down is immediate.

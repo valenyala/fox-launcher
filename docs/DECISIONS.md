@@ -278,6 +278,7 @@ colours. Fox writes no `FLAG_LOCK` still then. The settings suggest "Home screen
 the lock screen and Fox is not on it. A still lock image (another lock wallpaper, or no live wallpaper) still jumps.
 
 ## ADR-29 Apps with buttons get Fox's own button bar, not the system's buttons
+**Superseded in part by ADR-30** (2026-12-11): the bar became the floating dot's Back, Home and Recents.
 
 Supersedes ADR-24's switch of the system's navigation for listed apps (user, 2026-12-10, after asking for a smoother
 change between apps with and without buttons). Switching the system's mode delayed every listed launch (169–361 ms on
@@ -293,6 +294,22 @@ for the keyboard's own Back, and the bar covers that strip, not the keys (its Ba
 accessibility service a listed app opens with gestures (the user chose this over keeping the system switch as a
 fallback). Rejected: a `SYSTEM_ALERT_WINDOW` window, which would sit under the keyboard but needs another permission
 (ADR-20). A `buttons_shown_by_fox` record left by an older version is still finished by the home.
+
+## ADR-30 A floating dot over other apps: volume, or Back, Home and Recents in apps with buttons
+
+The user asked (2026-12-11) for a dot like a phone's floating assistive button instead of the 48 dp bar of ADR-29, in
+every app: in apps on the "Apps with buttons" list it opens into Back, Home and Recents; elsewhere into volume down
+and up (the user chose volume only there, the system's gestures doing navigation). `NavDot` is one more
+`TYPE_ACCESSIBILITY_OVERLAY` window on the strips' thread, the size of the dot (52 dp) until tapped, then a row the
+dot's cell wide per item, growing away from the edge it rests on. Dragged, it follows the finger and glides to the
+nearer side; side and share of the usable height are kept (`nav_dot_position`), so rotation keeps its place. Idle it
+fades to 45%; open it closes after 4 s, on a touch outside it (`FLAG_WATCH_OUTSIDE_TOUCH`), or after a navigation item.
+Volume uses `AudioManager.adjustSuggestedStreamVolume(…, USE_DEFAULT_STREAM_TYPE, FLAG_SHOW_UI)`: public, no
+permission, the system's own panel, and, as with the keys, a first press while that panel is hidden only shows it.
+A switch in Settings → Gestures ("Floating dot in apps", off by default) puts the volume dot up; listed apps opened
+from Fox get the navigation dot either way, as they got the bar. Fox still cannot tell which app is in front
+(ADR-20, ADR-24), so "listed" means opened from Fox and the navigation dot stays until the home shows.
+`NavWindows` and `NavDotPosition`/`NavDotCells` are pure and tested. The service description names the dot.
 
 ## Dependency log
 (append `- <lib> <version> — reason` when adding a dependency)

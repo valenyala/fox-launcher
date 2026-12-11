@@ -5,29 +5,37 @@ import org.junit.Test
 
 class NavWindowsTest {
 
-    private val strips = NavWindows(strips = true, bar = false)
-    private val bar = NavWindows(strips = false, bar = true)
+    private fun of(
+        gesturesOn: Boolean = false,
+        dotOn: Boolean = false,
+        homeInFront: Boolean = false,
+        unlocked: Boolean = true,
+        systemButtonsByFox: Boolean = false,
+        listedByFox: Boolean = false,
+    ) = NavWindows.of(gesturesOn, dotOn, homeInFront, unlocked, systemButtonsByFox, listedByFox)
 
     @Test
-    fun anotherAppGetsTheStripsWhenGesturesAreOn() {
-        assertEquals(strips, NavWindows.of(gesturesOn = true, homeInFront = false, unlocked = true, systemButtonsByFox = false, barWanted = false))
-        assertEquals(NavWindows.NONE, NavWindows.of(gesturesOn = false, homeInFront = false, unlocked = true, systemButtonsByFox = false, barWanted = false))
+    fun anotherAppGetsTheStripsAndTheVolumeDotAsSwitched() {
+        assertEquals(NavWindows(strips = true, dot = null), of(gesturesOn = true))
+        assertEquals(NavWindows(strips = false, dot = DotMenu.VOLUME), of(dotOn = true))
+        assertEquals(NavWindows(strips = true, dot = DotMenu.VOLUME), of(gesturesOn = true, dotOn = true))
+        assertEquals(NavWindows.NONE, of())
     }
 
     @Test
-    fun aListedAppGetsTheBarInsteadOfTheStrips() {
-        assertEquals(bar, NavWindows.of(gesturesOn = true, homeInFront = false, unlocked = true, systemButtonsByFox = false, barWanted = true))
-        assertEquals(bar, NavWindows.of(gesturesOn = false, homeInFront = false, unlocked = true, systemButtonsByFox = false, barWanted = true))
+    fun aListedAppGetsTheNavigationDotAndNoStripsEvenWithTheSwitchesOff() {
+        assertEquals(NavWindows(strips = false, dot = DotMenu.NAVIGATION), of(listedByFox = true))
+        assertEquals(NavWindows(strips = false, dot = DotMenu.NAVIGATION), of(gesturesOn = true, dotOn = true, listedByFox = true))
     }
 
     @Test
     fun theHomeAndTheLockScreenGetNothing() {
-        assertEquals(NavWindows.NONE, NavWindows.of(gesturesOn = true, homeInFront = true, unlocked = true, systemButtonsByFox = false, barWanted = true))
-        assertEquals(NavWindows.NONE, NavWindows.of(gesturesOn = true, homeInFront = false, unlocked = false, systemButtonsByFox = false, barWanted = true))
+        assertEquals(NavWindows.NONE, of(gesturesOn = true, dotOn = true, homeInFront = true, listedByFox = true))
+        assertEquals(NavWindows.NONE, of(gesturesOn = true, dotOn = true, unlocked = false, listedByFox = true))
     }
 
     @Test
-    fun systemButtonsAnOlderFoxShowedKeepTheStripsDown() {
-        assertEquals(NavWindows.NONE, NavWindows.of(gesturesOn = true, homeInFront = false, unlocked = true, systemButtonsByFox = true, barWanted = false))
+    fun systemButtonsAnOlderFoxShowedKeepTheStripsDownButNotTheDot() {
+        assertEquals(NavWindows(strips = false, dot = DotMenu.VOLUME), of(gesturesOn = true, dotOn = true, systemButtonsByFox = true))
     }
 }

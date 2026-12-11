@@ -129,8 +129,8 @@ class FoxSettings @Inject constructor(
     }
 
     /**
-     * Whether Fox opened such an app with its own button bar over it (task 9.8, ADR-29): the bar
-     * stays up, over whatever app is in front, until the home shows again.
+     * Whether Fox opened such an app with its own buttons (task 9.8, ADR-29; since task 9.9 in the
+     * dot, ADR-30): they stay, over whatever app is in front, until the home shows again.
      */
     val buttonBarByFox: Flow<Boolean> = dataStore.data.map { it[Keys.BUTTON_BAR_BY_FOX] ?: false }
 
@@ -177,6 +177,25 @@ class FoxSettings @Inject constructor(
 
     suspend fun setNavigationGestures(enabled: Boolean) = withContext(io) {
         dataStore.edit { it[Keys.NAVIGATION_GESTURES] = enabled }
+        Unit
+    }
+
+    /**
+     * The floating dot in other apps, with volume up and down (task 9.9, ADR-30); off until the user
+     * turns it on. Apps Fox opened with buttons get the dot, with Back, Home and Recents, either way.
+     */
+    val navDot: Flow<Boolean> = dataStore.data.map { it[Keys.NAV_DOT] ?: false }
+
+    suspend fun setNavDot(enabled: Boolean) = withContext(io) {
+        dataStore.edit { it[Keys.NAV_DOT] = enabled }
+        Unit
+    }
+
+    /** Where the user left the dot, as `NavDotPosition.encode` writes it; null until it is first moved. */
+    val navDotPosition: Flow<String?> = dataStore.data.map { it[Keys.NAV_DOT_POSITION] }
+
+    suspend fun setNavDotPosition(encoded: String) = withContext(io) {
+        dataStore.edit { it[Keys.NAV_DOT_POSITION] = encoded }
         Unit
     }
 
@@ -338,6 +357,8 @@ class FoxSettings @Inject constructor(
         val WIDGET_BACKGROUND_OPACITY = intPreferencesKey("widget_background_opacity")
         val GESTURE_MAP = stringPreferencesKey("gesture_map")
         val NAVIGATION_GESTURES = booleanPreferencesKey("navigation_gestures")
+        val NAV_DOT = booleanPreferencesKey("nav_dot")
+        val NAV_DOT_POSITION = stringPreferencesKey("nav_dot_position")
         val DEEP_BOOST = booleanPreferencesKey("deep_boost")
         val ACTIVE_WALLPAPER = longPreferencesKey("wallpaper_active_entry")
         val SHOW_PRIVATE_WALLPAPERS = booleanPreferencesKey("wallpaper_show_private")

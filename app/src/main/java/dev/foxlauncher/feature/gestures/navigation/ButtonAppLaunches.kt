@@ -16,11 +16,11 @@ import kotlinx.coroutines.sync.withLock
 
 /**
  * Opens the apps the user listed with the navigation buttons while they are hidden elsewhere (task
- * 9.7, user request, ADR-24): Fox puts its own button bar over the app (task 9.8, ADR-29), drawn
- * by its accessibility service, and takes it down when its home shows. The system's navigation is
+ * 9.7, user request, ADR-24): Fox gives the app its own Back, Home and Recents (task 9.8, ADR-29),
+ * in the floating dot its accessibility service draws (task 9.9, ADR-30), until its home shows. The system's navigation is
  * never switched for an app any more: that delayed the launch and relaunched apps. Only Fox's own
  * launches count (home, dock, folders, drawer, gestures); an app opened from a notification or
- * Recents gets no bar. Without the accessibility service every app opens as usual, with gestures.
+ * Recents gets no buttons. Without the accessibility service every app opens as usual, with gestures.
  */
 @Singleton
 class ButtonAppLaunches @Inject constructor(
@@ -35,8 +35,8 @@ class ButtonAppLaunches @Inject constructor(
 
     /**
      * Runs [open] for [packageName]'s app or shortcut, at once. For a listed app, while the system's
-     * buttons are hidden and the service is bound, it records first that the bar is owed: the
-     * service puts it up as the home leaves. The record is written off the main thread, and the
+     * buttons are hidden and the service is bound, it records first that the buttons are owed: the
+     * service puts the dot up as the home leaves. The record is written off the main thread, and the
      * app opened after it, which works from any thread.
      */
     fun open(packageName: String, userSerial: Long, open: () -> Unit) {
@@ -53,7 +53,7 @@ class ButtonAppLaunches @Inject constructor(
     }
 
     /**
-     * From the home's `onStart`: the bar comes down. The system's buttons hide again if an older Fox
+     * From the home's `onStart`: the dot's buttons are no longer owed. The system's buttons hide again if an older Fox
      * showed them for an app (task 9.7); it tries again next time if it cannot now.
      */
     fun onHomeShown() {
@@ -67,7 +67,7 @@ class ButtonAppLaunches @Inject constructor(
         }
     }
 
-    /** The user set the buttons themselves with the switch: home leaves them as they are, and the bar comes down. */
+    /** The user set the buttons themselves with the switch: home leaves them as they are, and the dot's buttons go. */
     fun forget() {
         scope.launch {
             mutex.withLock {

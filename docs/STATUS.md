@@ -132,7 +132,8 @@ Update this file at the end of every session. Keep it terse. Newest session note
 - [-] 9.5 Extra transitions, lock-screen live wallpaper: dropped by the user (2026-10-14)
 - [x] 9.6 Hide navigation buttons (user request 2026-10-14, ADR-23): Settings → Shizuku → "Hide navigation buttons"; fox-api37 pass (both ways); UI tests 6/6 on fox-api33; POCO F3 2026-10-14, user: turned off and on (log: shown, hidden, `force_fsg_nav_bar` back at 1); Fox no longer reloads on a switch (`assetsPaths`; POCO F3 2026-10-14, user: "it doesn't reload")
 - [x] 9.7 Apps with navigation buttons (user request 2026-10-14, reversed the same day, ADR-24, ADR-25): fox-api37 pass (gestures, Clock listed: three buttons, no relaunch; Home → gestures; Fox's edge strips down in Clock, up in Settings); POCO F3 2026-10-14, user tested four rounds with Brave, log: buttons shown directly in 169–361 ms, Brave's START 63 ms later, hidden on Home in 1–12 ms, no edge gestures inside Brave
-- [x] 9.8 Fox's own button bar for apps with buttons (user request 2026-12-10, ADR-29): fox-api37 and fox-api33 pass (Chrome listed: bar at once, no relaunch, Back/Home/Recents act, Home takes it down; keyboard keys above the bar). **Owed:** the POCO check
+- [x] 9.8 Fox's own button bar for apps with buttons (user request 2026-12-10, ADR-29): fox-api37 and fox-api33 pass (Chrome listed: bar at once, no relaunch, Back/Home/Recents act, Home takes it down; keyboard keys above the bar). Replaced by 9.9's dot before the POCO check
+- [x] 9.9 Floating dot (user request 2026-12-11, ADR-30): fox-api37 pass (listed Chrome: dot, Back/Home/Recents act; drag left, snaps, `L:0.25` kept; switch on: volume dot in Messages, music 5 → 6 with the system panel); fox-api33 pass (dot in Chrome, Home from the dot, dot gone at home). **Owed:** the POCO check
 
 ## Blockers
 
@@ -171,6 +172,8 @@ Return home after 12 s in Settings (`ab.sh return`, fresh install, 2 A/Bs × 6 r
 Fox's first frame on the UI thread 34 → 27 ms (2026-10-11, closed drawer out of the draw tree).
 
 ## Session notes
+
+- 2026-12-11 — 9.9 (user: "something like the iphone's white dot" with Back/Home/Recents; then "in every app": listed apps the three buttons, the others volume up and down; asked: volume only for those, dot in listed apps). `NavButtonBar` gone; `NavDot` (window, drag/snap/fade/open row), pure `NavDotPosition`/`NavDotCells` (`NavDotLayoutTest` 6), `NavWindows` now strips + `DotMenu?` (`NavWindowsTest` 4). Settings → Gestures "Floating dot in apps" (`nav_dot`, off); position `nav_dot_position`. A first volume tap while the system panel is hidden only shows it (as the keys).
 
 - 2026-12-10 — 9.8 (user asked for a smoother change between apps with and without buttons, then chose "draw your own buttons"; chose the accessibility overlay over "Display over other apps", and no fallback without the service). `ButtonAppLaunches` no longer switches the system's mode: it records `button_bar_by_fox` and opens at once; `NavigationGestures` puts up `NavButtonBar` (48 dp, Back/Home/Recents) instead of the strips, picked by pure `NavWindows` (`NavWindowsTest` 4); colours moved to `NavColors`. Probe on fox-api37: an accessibility overlay gets no `ime` insets (0 dispatches with the keyboard up), so the bar cannot step aside; in gesture navigation the keyboard keeps a strip under its keys, which the bar covers. MIUI's keyboard layout under the bar is unknown until the POCO check.
 
