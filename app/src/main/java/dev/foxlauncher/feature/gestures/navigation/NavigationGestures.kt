@@ -51,6 +51,10 @@ class NavigationGestures @Inject constructor(
         return scope.launch {
             try {
                 launch {
+                    combine(settings.navDotSizeDp, settings.navDotIdlePercent) { size, idle -> size to idle }
+                        .collect { (size, idle) -> overlay.styleDot(size, idle) }
+                }
+                launch {
                     settings.navDotPosition.collect { overlay.moveDot(NavDotPosition.decode(it) ?: NavDotPosition.DEFAULT) }
                 }
                 combine(

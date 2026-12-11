@@ -244,6 +244,10 @@
     <string name="gestures_navigation">Navigation gestures in apps</string>
     <string name="gestures_dot">Floating dot in apps</string>
     <string name="gestures_dot_summary">A dot over apps and the home screen: tap it for volume down and up. Drag it anywhere; it settles on the nearest side. In apps you open with buttons it gives Back, Home and Recents instead, even with this off.</string>
+    <string name="gestures_dot_size">Dot size</string>
+    <string name="gestures_dot_size_value">%1$d dp</string>
+    <string name="gestures_dot_idle">Dot visibility when idle</string>
+    <string name="gestures_dot_idle_value">%1$d%%</string>
     <string name="gestures_navigation_summary">In other apps, in Fox\'s settings and in the app drawer, swipe in from the left or right edge to go back, swipe up from the bottom edge to go home, and swipe up and hold for recent apps. Touches that start right at those edges go to Fox.</string>
     <string name="gestures_needs_accessibility">Needs the accessibility service</string>
     <string name="gesture_swipe_up">Swipe up</string>

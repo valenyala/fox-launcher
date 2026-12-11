@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -56,6 +57,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.foxlauncher.R
 import dev.foxlauncher.core.apps.AppSearch
+import dev.foxlauncher.core.data.settings.FoxSettings
 import dev.foxlauncher.core.model.AppEntry
 import dev.foxlauncher.core.model.AppShortcut
 import dev.foxlauncher.core.model.GestureAction
@@ -63,6 +65,7 @@ import dev.foxlauncher.core.model.GestureType
 import dev.foxlauncher.core.ui.AppIcon
 import dev.foxlauncher.feature.gestures.AccessibilityStatus
 import dev.foxlauncher.feature.gestures.system.AccessibilityDisclosureDialog
+import kotlin.math.roundToInt
 
 object GesturesTestTags {
     const val ACTION_PICKER = "gestures_action_picker"
@@ -70,6 +73,8 @@ object GesturesTestTags {
     const val SHORTCUT_PICKER = "gestures_shortcut_picker"
     const val NAVIGATION_SWITCH = "gestures_navigation_switch"
     const val DOT_SWITCH = "gestures_dot_switch"
+    const val DOT_SIZE = "gestures_dot_size"
+    const val DOT_IDLE = "gestures_dot_idle"
 }
 
 @Composable
@@ -96,6 +101,8 @@ fun GesturesScreen(
         onRestartService = viewModel::restartService,
         onSetNavigationGestures = viewModel::setNavigationGestures,
         onSetNavDot = viewModel::setNavDot,
+        onSetNavDotSize = viewModel::setNavDotSize,
+        onSetNavDotIdle = viewModel::setNavDotIdle,
     )
 }
 
@@ -120,6 +127,8 @@ fun GesturesContent(
     onRestartService: () -> Unit = {},
     onSetNavigationGestures: (Boolean) -> Unit = {},
     onSetNavDot: (Boolean) -> Unit = {},
+    onSetNavDotSize: (Int) -> Unit = {},
+    onSetNavDotIdle: (Int) -> Unit = {},
     iconContent: @Composable (AppEntry) -> Unit = { AppIcon(it, ROW_ICON_SIZE.dp) },
 ) {
     val appsByKey = remember(state.apps) { state.apps.associateBy { it.key } }
@@ -192,6 +201,28 @@ fun GesturesContent(
                             onSetNavDot(on)
                             if (on && !serviceOn) showDisclosure = true
                         },
+                    )
+                }
+                item {
+                    StepSlider(
+                        title = R.string.gestures_dot_size,
+                        valueText = stringResource(R.string.gestures_dot_size_value, state.navDotSizeDp),
+                        value = state.navDotSizeDp,
+                        range = FoxSettings.NAV_DOT_SIZES_DP,
+                        step = DOT_SIZE_STEP_DP,
+                        testTag = GesturesTestTags.DOT_SIZE,
+                        onChange = onSetNavDotSize,
+                    )
+                }
+                item {
+                    StepSlider(
+                        title = R.string.gestures_dot_idle,
+                        valueText = stringResource(R.string.gestures_dot_idle_value, state.navDotIdlePercent),
+                        value = state.navDotIdlePercent,
+                        range = FoxSettings.NAV_DOT_IDLE_PERCENTS,
+                        step = DOT_IDLE_STEP_PERCENT,
+                        testTag = GesturesTestTags.DOT_IDLE,
+                        onChange = onSetNavDotIdle,
                     )
                 }
                 items(state.rows, key = { it.type }) { row ->
@@ -333,6 +364,43 @@ private fun NavigationGesturesRow(isOn: Boolean, accessibilityOn: Boolean, onTog
         onToggle = onToggle,
     )
 }
+
+/**
+ * A setting of the floating dot (task 9.9) in [step]s across [range]; each step is written as the
+ * thumb reaches it, so a dot on screen (over these settings) follows at once.
+ */
+@Composable
+private fun StepSlider(
+    @StringRes title: Int,
+    valueText: String,
+    value: Int,
+    range: IntRange,
+    step: Int,
+    testTag: String,
+    onChange: (Int) -> Unit,
+) {
+    Column {
+        ListItem(
+            headlineContent = { Text(stringResource(title)) },
+            trailingContent = { Text(valueText) },
+        )
+        Slider(
+            value = value.toFloat(),
+            onValueChange = { raw ->
+                val snapped = range.first + ((raw - range.first) / step).roundToInt() * step
+                if (snapped != value) onChange(snapped)
+            },
+            valueRange = range.first.toFloat()..range.last.toFloat(),
+            steps = (range.last - range.first) / step - 1,
+            modifier = Modifier
+                .padding(horizontal = 16.dp)
+                .testTag(testTag),
+        )
+    }
+}
+
+private const val DOT_SIZE_STEP_DP = 4
+private const val DOT_IDLE_STEP_PERCENT = 5
 
 /** A switch for something the accessibility service does in other apps, with the service's shield. */
 @Composable

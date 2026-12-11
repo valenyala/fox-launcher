@@ -44,6 +44,8 @@ data class GesturesUiState(
     val navigationGestures: Boolean = false,
     /** The floating dot in other apps (task 9.9). */
     val navDot: Boolean = false,
+    val navDotSizeDp: Int = FoxSettings.DEFAULT_NAV_DOT_SIZE_DP,
+    val navDotIdlePercent: Int = FoxSettings.DEFAULT_NAV_DOT_IDLE_PERCENT,
 )
 
 /** Gesture settings (task 3.5): every gesture with its action, editable. */
@@ -63,16 +65,20 @@ class GesturesViewModel @Inject constructor(
         appRepository.apps,
         statusChecks,
         FoxAccessibilityService.connected,
-        combine(settings.navigationGestures, settings.navDot) { gestures, dot -> gestures to dot },
-    ) { map, apps, _, _, (navigationGestures, navDot) ->
+        combine(settings.navigationGestures, settings.navDot, settings.navDotSizeDp, settings.navDotIdlePercent) { gestures, dot, size, idle ->
+            NavSwitches(gestures, dot, size, idle)
+        },
+    ) { map, apps, _, _, nav ->
         GesturesUiState(
             rows = EDITABLE_GESTURES.map { GestureRow(it, map[it] ?: GestureAction.None) }.toImmutableList(),
             apps = apps,
             accessibility = systemActions.status,
             autoRestart = accessibilityRepair.isAvailable,
             showMiuiLockHint = IS_XIAOMI,
-            navigationGestures = navigationGestures,
-            navDot = navDot,
+            navigationGestures = nav.gestures,
+            navDot = nav.dot,
+            navDotSizeDp = nav.dotSizeDp,
+            navDotIdlePercent = nav.dotIdlePercent,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), GesturesUiState())
 
@@ -100,6 +106,14 @@ class GesturesViewModel @Inject constructor(
         viewModelScope.launch { settings.setNavDot(enabled) }
     }
 
+    fun setNavDotSize(sizeDp: Int) {
+        viewModelScope.launch { settings.setNavDotSizeDp(sizeDp) }
+    }
+
+    fun setNavDotIdle(percent: Int) {
+        viewModelScope.launch { settings.setNavDotIdlePercent(percent) }
+    }
+
     fun resetGestures() {
         viewModelScope.launch { settings.resetGestures() }
     }
@@ -116,3 +130,5 @@ class GesturesViewModel @Inject constructor(
         val EDITABLE_GESTURES = GestureType.entries
     }
 }
+
+private data class NavSwitches(val gestures: Boolean, val dot: Boolean, val dotSizeDp: Int, val dotIdlePercent: Int)

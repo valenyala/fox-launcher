@@ -191,6 +191,23 @@ class FoxSettings @Inject constructor(
         Unit
     }
 
+    /** The dot's size in dp, within [NAV_DOT_SIZES_DP] (user, 2026-12-11). */
+    val navDotSizeDp: Flow<Int> = dataStore.data.map { it[Keys.NAV_DOT_SIZE_DP]?.coerceIn(NAV_DOT_SIZES_DP) ?: DEFAULT_NAV_DOT_SIZE_DP }
+
+    suspend fun setNavDotSizeDp(sizeDp: Int) = withContext(io) {
+        dataStore.edit { it[Keys.NAV_DOT_SIZE_DP] = sizeDp.coerceIn(NAV_DOT_SIZES_DP) }
+        Unit
+    }
+
+    /** How visible the dot stays while idle, in percent, within [NAV_DOT_IDLE_PERCENTS] (user, 2026-12-11). */
+    val navDotIdlePercent: Flow<Int> =
+        dataStore.data.map { it[Keys.NAV_DOT_IDLE_PERCENT]?.coerceIn(NAV_DOT_IDLE_PERCENTS) ?: DEFAULT_NAV_DOT_IDLE_PERCENT }
+
+    suspend fun setNavDotIdlePercent(percent: Int) = withContext(io) {
+        dataStore.edit { it[Keys.NAV_DOT_IDLE_PERCENT] = percent.coerceIn(NAV_DOT_IDLE_PERCENTS) }
+        Unit
+    }
+
     /** Where the user left the dot, as `NavDotPosition.encode` writes it; null until it is first moved. */
     val navDotPosition: Flow<String?> = dataStore.data.map { it[Keys.NAV_DOT_POSITION] }
 
@@ -359,6 +376,8 @@ class FoxSettings @Inject constructor(
         val NAVIGATION_GESTURES = booleanPreferencesKey("navigation_gestures")
         val NAV_DOT = booleanPreferencesKey("nav_dot")
         val NAV_DOT_POSITION = stringPreferencesKey("nav_dot_position")
+        val NAV_DOT_SIZE_DP = intPreferencesKey("nav_dot_size_dp")
+        val NAV_DOT_IDLE_PERCENT = intPreferencesKey("nav_dot_idle_percent")
         val DEEP_BOOST = booleanPreferencesKey("deep_boost")
         val ACTIVE_WALLPAPER = longPreferencesKey("wallpaper_active_entry")
         val SHOW_PRIVATE_WALLPAPERS = booleanPreferencesKey("wallpaper_show_private")
@@ -383,6 +402,12 @@ class FoxSettings @Inject constructor(
 
         /** What the icon size setting allows (task 7.1). */
         val ICON_SIZES_DP: IntRange = 48..64
+
+        /** The floating dot's size and idle visibility (task 9.9). */
+        val NAV_DOT_SIZES_DP: IntRange = 36..72
+        const val DEFAULT_NAV_DOT_SIZE_DP: Int = 52
+        val NAV_DOT_IDLE_PERCENTS: IntRange = 10..100
+        const val DEFAULT_NAV_DOT_IDLE_PERCENT: Int = 45
         const val DEFAULT_DRAWER_COLUMNS: Int = 5
         const val DEFAULT_HOME_COLUMNS: Int = 5
         const val DEFAULT_HOME_ROWS: Int = 6

@@ -39,7 +39,8 @@ internal class NavDot(
 ) : View(context) {
 
     private val density = resources.displayMetrics.density
-    private val cell = (CELL_DP * density).toInt()
+    private var cell = (CELL_DP * density).toInt()
+    private var idleAlpha = IDLE_ALPHA
     private val margin = (MARGIN_DP * density).toInt()
     private val minTop = (MIN_TOP_DP * density).toInt()
     private val bottomMargin = (BOTTOM_MARGIN_DP * density).toInt()
@@ -85,7 +86,7 @@ internal class NavDot(
     }
     private val path = Path()
 
-    private val fadeOut = Runnable { animate().alpha(IDLE_ALPHA).setDuration(FADE_MS) }
+    private val fadeOut = Runnable { animate().alpha(idleAlpha).setDuration(FADE_MS) }
     private val closeLater = Runnable { setOpen(false) }
 
     init {
@@ -125,6 +126,20 @@ internal class NavDot(
         if (added) windowManager.removeViewImmediate(this)
     }
 
+    /** The user's size, in dp, and how visible it stays while idle, from 0 to 1. */
+    fun setStyle(sizeDp: Int, idleAlpha: Float) {
+        val cell = (sizeDp * density).toInt()
+        val faded = alpha < 1f
+        this.idleAlpha = idleAlpha
+        if (faded) {
+            animate().cancel()
+            alpha = idleAlpha
+        }
+        if (cell == this.cell) return
+        this.cell = cell
+        if (added && !dragging) relayout()
+    }
+
     /** Where the user last left it, read back from the settings. */
     fun moveTo(position: NavDotPosition) {
         if (position == this.position || dragging || snap?.isRunning == true) return
@@ -154,6 +169,7 @@ internal class NavDot(
         params.x = margin
         params.y = position.top(height, cell, minTop, bottomMargin)
         params.width = if (open) cell * NavDotCells.count(menu) else cell
+        params.height = cell
     }
 
     private fun relayout() {
@@ -339,7 +355,8 @@ internal class NavDot(
     }
 
     private fun drawGlyph(canvas: Canvas, item: DotItem, cx: Float, cy: Float) {
-        val g = GLYPH_DP * density
+        // The glyphs grow and shrink with the dot.
+        val g = cell * GLYPH_DP / CELL_DP
         when (item) {
             DotItem.BACK -> {
                 path.reset()
@@ -385,11 +402,12 @@ internal class NavDot(
     }
 
     private companion object {
-        const val CELL_DP = 52
+        /** The default size, which the glyphs are drawn for (`FoxSettings.DEFAULT_NAV_DOT_SIZE_DP`). */
+        const val CELL_DP = 52f
         const val MARGIN_DP = 6
         const val MIN_TOP_DP = 48
         const val BOTTOM_MARGIN_DP = 64
-        const val GLYPH_DP = 8
+        const val GLYPH_DP = 8f
         const val GLYPH_STROKE_DP = 2.5f
         const val DOT_RADIUS = 0.42f
         const val SURFACE_ALPHA = 235

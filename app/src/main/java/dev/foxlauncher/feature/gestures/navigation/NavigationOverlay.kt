@@ -76,6 +76,11 @@ class NavigationOverlay(
         }
     }
 
+    /** The dot's size in dp and its idle visibility in percent. */
+    fun styleDot(sizeDp: Int, idlePercent: Int) {
+        handler.post { dot.setStyle(sizeDp, idlePercent / 100f) }
+    }
+
     /** Where the user last left the dot. */
     fun moveDot(position: NavDotPosition) {
         handler.post { dot.moveTo(position) }

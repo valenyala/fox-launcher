@@ -62,6 +62,7 @@ Each task is independent and opt-in for the user. Do not start this phase before
 ## 9.9 Floating dot (user request, 2026-12-11, ADR-30)
 - Replaces 9.8's bar. A dot over other apps that opens into Back, Home and Recents in listed apps opened from Fox, and
   volume down and up elsewhere, the home screen included (Settings → Gestures → "Floating dot in apps"). Drag it; it snaps to the nearer side
-  and keeps its place. Pure `NavWindows`, `NavDotPosition`, `NavDotCells` unit tested.
+  and keeps its place. Sliders for its size and its visibility when idle. Pure `NavWindows`, `NavDotPosition`,
+  `NavDotCells` unit tested.
 - Device: listed app → dot, tap → Back/Home/Recents act; unlisted app with the switch on → volume panel moves; drag
   to the other side → it stays there after Home and back; rotate → same side, same height.

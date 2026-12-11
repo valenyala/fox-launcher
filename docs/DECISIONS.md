@@ -311,7 +311,9 @@ from Fox get the navigation dot either way, as they got the bar. Fox still canno
 (ADR-20, ADR-24), so "listed" means opened from Fox and the navigation dot stays until the home shows.
 `NavWindows` and `NavDotPosition`/`NavDotCells` are pure and tested. The service description names the dot.
 The volume dot shows on Fox's home too (user, 2026-12-11), where the strips never do; only the strips wait out the
-home's pause and resume around a Home press.
+home's pause and resume around a Home press. Size (36–72 dp, default 52, `nav_dot_size_dp`) and idle visibility
+(10–100 %, default 45, `nav_dot_idle_percent`) are sliders under the switch (user, same day); the glyphs scale with
+the size, and a dot on screen follows each step at once.
 
 ## Dependency log
 (append `- <lib> <version> — reason` when adding a dependency)
