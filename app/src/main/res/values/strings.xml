@@ -26,7 +26,7 @@
         <item quantity="other">The folder and the %1$d apps in it leave the home screen. The apps stay installed.</item>
     </plurals>
     <string name="accessibility_service_label">Fox gestures</string>
-    <string name="accessibility_service_description">Lets Fox Launcher open notifications and quick settings, lock the screen, show recent apps, the power menu or take a screenshot when you make a home-screen gesture, and lock the screen when you tap its Lock screen widget. If you turn on navigation gestures, it also places thin invisible strips along the screen edges in other apps, to go back, home or to recent apps when you swipe from them, and it shows a floating dot in other apps, with volume buttons, or Back, Home and Recents in the apps you choose to open with buttons. It does not read what is on your screen.</string>
+    <string name="accessibility_service_description">Lets Fox Launcher open notifications and quick settings, lock the screen, show recent apps, the power menu or take a screenshot when you make a home-screen gesture, and lock the screen when you tap its Lock screen widget. If you turn on navigation gestures, it also places thin invisible strips along the screen edges in other apps, to go back, home or to recent apps when you swipe from them, and it shows a floating dot over apps and the home screen, with volume buttons, or Back, Home and Recents in the apps you choose to open with buttons. It does not read what is on your screen.</string>
     <string name="accessibility_disclosure_title">Allow system gestures?</string>
     <string name="accessibility_disclosure">Fox Launcher uses the accessibility service only to perform system actions, such as opening notifications when you gesture, and, if you turn on navigation gestures, to catch swipes from the screen edges in other apps. It does not read screen content. Turn on \"Fox gestures\" in the accessibility settings.</string>
     <string name="accessibility_stopped_title">Fox gestures stopped</string>
@@ -243,7 +243,7 @@
     <string name="gestures_auto_restart_command" translatable="false">adb shell pm grant dev.foxlauncher android.permission.WRITE_SECURE_SETTINGS</string>
     <string name="gestures_navigation">Navigation gestures in apps</string>
     <string name="gestures_dot">Floating dot in apps</string>
-    <string name="gestures_dot_summary">A dot over other apps: tap it for volume down and up. Drag it anywhere; it settles on the nearest side. In apps you open with buttons it gives Back, Home and Recents instead, even with this off.</string>
+    <string name="gestures_dot_summary">A dot over apps and the home screen: tap it for volume down and up. Drag it anywhere; it settles on the nearest side. In apps you open with buttons it gives Back, Home and Recents instead, even with this off.</string>
     <string name="gestures_navigation_summary">In other apps, in Fox\'s settings and in the app drawer, swipe in from the left or right edge to go back, swipe up from the bottom edge to go home, and swipe up and hold for recent apps. Touches that start right at those edges go to Fox.</string>
     <string name="gestures_needs_accessibility">Needs the accessibility service</string>
     <string name="gesture_swipe_up">Swipe up</string>

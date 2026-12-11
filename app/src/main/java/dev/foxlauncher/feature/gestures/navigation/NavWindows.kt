@@ -12,7 +12,8 @@ data class NavWindows(val strips: Boolean, val dot: DotMenu?) {
 
         /**
          * [gesturesOn]: the user's switch for the edge gestures. [dotOn]: the user's switch for the
-         * dot. [homeInFront]: Fox's home is in front, with gestures of its own.
+         * dot. [homeInFront]: Fox's home is in front, with gestures of its own, so no strips; the
+         * volume dot shows there too (user, 2026-12-11).
          * [systemButtonsByFox]: the system's buttons are showing because an older Fox turned them on
          * for a listed app (task 9.7): the user asked for buttons there, not gestures.
          * [listedByFox]: Fox opened a listed app, which gets the dot with Back, Home and Recents,
@@ -26,7 +27,8 @@ data class NavWindows(val strips: Boolean, val dot: DotMenu?) {
             systemButtonsByFox: Boolean,
             listedByFox: Boolean,
         ): NavWindows = when {
-            homeInFront || !unlocked -> NONE
+            !unlocked -> NONE
+            homeInFront -> NavWindows(strips = false, dot = if (dotOn) DotMenu.VOLUME else null)
             listedByFox -> NavWindows(strips = false, dot = DotMenu.NAVIGATION)
             else -> NavWindows(strips = gesturesOn && !systemButtonsByFox, dot = if (dotOn) DotMenu.VOLUME else null)
         }

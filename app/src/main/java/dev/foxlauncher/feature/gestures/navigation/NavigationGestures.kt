@@ -63,9 +63,10 @@ class NavigationGestures @Inject constructor(
                     NavWindows.of(gestures, dot, homeInFront, unlocked, systemButtons, listed)
                 }
                     // The home pauses and resumes around each new intent (a Home press on the home):
-                    // only a pause that lasts puts windows up. Taking them down is immediate.
+                    // only a pause that lasts puts the strips up. Taking them down is immediate, and
+                    // the dot, shown on the home too, never waits.
                     .transformLatest { windows ->
-                        if (windows != NavWindows.NONE) delay(SHOW_DELAY_MS)
+                        if (windows.strips) delay(SHOW_DELAY_MS)
                         emit(windows)
                     }
                     .distinctUntilChanged()

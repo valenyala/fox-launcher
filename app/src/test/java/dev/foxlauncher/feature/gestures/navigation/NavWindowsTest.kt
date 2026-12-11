@@ -29,8 +29,13 @@ class NavWindowsTest {
     }
 
     @Test
-    fun theHomeAndTheLockScreenGetNothing() {
-        assertEquals(NavWindows.NONE, of(gesturesOn = true, dotOn = true, homeInFront = true, listedByFox = true))
+    fun theHomeGetsOnlyTheVolumeDot() {
+        assertEquals(NavWindows(strips = false, dot = DotMenu.VOLUME), of(gesturesOn = true, dotOn = true, homeInFront = true, listedByFox = true))
+        assertEquals(NavWindows.NONE, of(gesturesOn = true, homeInFront = true, listedByFox = true))
+    }
+
+    @Test
+    fun theLockScreenGetsNothing() {
         assertEquals(NavWindows.NONE, of(gesturesOn = true, dotOn = true, unlocked = false, listedByFox = true))
     }
 

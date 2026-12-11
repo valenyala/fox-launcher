@@ -310,6 +310,8 @@ A switch in Settings → Gestures ("Floating dot in apps", off by default) puts 
 from Fox get the navigation dot either way, as they got the bar. Fox still cannot tell which app is in front
 (ADR-20, ADR-24), so "listed" means opened from Fox and the navigation dot stays until the home shows.
 `NavWindows` and `NavDotPosition`/`NavDotCells` are pure and tested. The service description names the dot.
+The volume dot shows on Fox's home too (user, 2026-12-11), where the strips never do; only the strips wait out the
+home's pause and resume around a Home press.
 
 ## Dependency log
 (append `- <lib> <version> — reason` when adding a dependency)
