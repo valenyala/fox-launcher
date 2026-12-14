@@ -34,9 +34,8 @@ import dev.foxlauncher.feature.gestures.classifier.PointerSample
  * the home back while the strips come down, and removing them on the main thread cost the home
  * 25–56 ms before its first frame (POCO F3). [show] and [release] post to that thread.
  *
- * A fifth window, the floating [NavDot] (task 9.9, ADR-30), lives on the same thread: with volume
- * in any app when the user turned it on, with Back, Home and Recents in place of the strips over an
- * app the user listed with buttons (task 9.8, ADR-29).
+ * A fifth window, the floating [NavDot] (task 9.9, ADR-30), lives on the same thread: Back, Home,
+ * Recents and volume in any app when the user turned it on (ADR-31).
  */
 class NavigationOverlay(
     private val context: Context,
@@ -71,8 +70,7 @@ class NavigationOverlay(
     fun show(windows: NavWindows) {
         handler.post {
             if (windows.strips) addWindows() else removeWindows()
-            val menu = windows.dot
-            if (menu != null) dot.show(menu) else dot.hide()
+            if (windows.dot) dot.show() else dot.hide()
         }
     }
 

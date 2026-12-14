@@ -26,7 +26,7 @@
         <item quantity="other">The folder and the %1$d apps in it leave the home screen. The apps stay installed.</item>
     </plurals>
     <string name="accessibility_service_label">Fox gestures</string>
-    <string name="accessibility_service_description">Lets Fox Launcher open notifications and quick settings, lock the screen, show recent apps, the power menu or take a screenshot when you make a home-screen gesture, and lock the screen when you tap its Lock screen widget. If you turn on navigation gestures, it also places thin invisible strips along the screen edges in other apps, to go back, home or to recent apps when you swipe from them, and it shows a floating dot over apps and the home screen, with volume buttons, or Back, Home and Recents in the apps you choose to open with buttons. It does not read what is on your screen.</string>
+    <string name="accessibility_service_description">Lets Fox Launcher open notifications and quick settings, lock the screen, show recent apps, the power menu or take a screenshot when you make a home-screen gesture, and lock the screen when you tap its Lock screen widget. If you turn on navigation gestures, it also places thin invisible strips along the screen edges in other apps, to go back, home or to recent apps when you swipe from them, and it shows a floating dot over apps and the home screen with Back, Home, Recents and volume buttons. It does not read what is on your screen.</string>
     <string name="accessibility_disclosure_title">Allow system gestures?</string>
     <string name="accessibility_disclosure">Fox Launcher uses the accessibility service only to perform system actions, such as opening notifications when you gesture, and, if you turn on navigation gestures, to catch swipes from the screen edges in other apps. It does not read screen content. Turn on \"Fox gestures\" in the accessibility settings.</string>
     <string name="accessibility_stopped_title">Fox gestures stopped</string>
@@ -120,14 +120,6 @@
     <string name="navigation_buttons_title">Navigation buttons</string>
     <string name="navigation_buttons_explainer">Hides Back, Home and Recents by switching the phone to full-screen gestures, as the system\'s own navigation setting does: swipe up from the bottom to go home, in from either side to go back. The phone keeps it after a restart, and the system\'s navigation setting turns the buttons back on too. Other apps that are open reload when it changes. On Xiaomi phones, Fox does it without Shizuku once you have granted it secure settings over adb (see the README).</string>
     <string name="navigation_buttons_switch">Hide navigation buttons</string>
-    <string name="button_apps_title">Apps with buttons</string>
-    <string name="button_apps_none">None. Keep the buttons in some apps</string>
-    <plurals name="button_apps_count">
-        <item quantity="one">%1$d app opens from Fox with the buttons</item>
-        <item quantity="other">%1$d apps open from Fox with the buttons</item>
-    </plurals>
-    <string name="button_apps_everywhere">The buttons show everywhere now, so these apps change nothing</string>
-    <string name="button_apps_explainer">While the navigation buttons are hidden, these apps get buttons. When you open one from Fox, from the home screen, a folder, the drawer or a gesture, Fox shows a floating dot that opens into Back, Home and Recents, until you come back to Fox. Opened another way, from a notification, Recents or a link, an app gets no buttons. Needs Fox\'s accessibility service on.</string>
     <string name="navigation_buttons_needs_shizuku">Needs Shizuku running and allowing Fox, or on Xiaomi phones the adb grant of secure settings</string>
     <string name="navigation_buttons_unknown">Fox cannot read this phone\'s navigation setting</string>
     <string name="navigation_buttons_failed">Shizuku could not change the navigation</string>
@@ -243,7 +235,7 @@
     <string name="gestures_auto_restart_command" translatable="false">adb shell pm grant dev.foxlauncher android.permission.WRITE_SECURE_SETTINGS</string>
     <string name="gestures_navigation">Navigation gestures in apps</string>
     <string name="gestures_dot">Floating dot in apps</string>
-    <string name="gestures_dot_summary">A dot over apps and the home screen: tap it for volume down and up. Drag it anywhere; it settles on the nearest side. In apps you open with buttons it gives Back, Home and Recents instead, even with this off.</string>
+    <string name="gestures_dot_summary">A dot over apps and the home screen: tap it for Back, Home, Recents, volume down and up. Drag it anywhere; it settles on the nearest side.</string>
     <string name="gestures_dot_size">Dot size</string>
     <string name="gestures_dot_size_value">%1$d dp</string>
     <string name="gestures_dot_idle">Dot visibility when idle</string>

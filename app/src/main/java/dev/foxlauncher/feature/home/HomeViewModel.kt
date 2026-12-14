@@ -24,7 +24,6 @@ import dev.foxlauncher.feature.gestures.AccessibilityStatus
 import dev.foxlauncher.feature.gestures.ActionExecutor
 import dev.foxlauncher.feature.gestures.ActionResult
 import dev.foxlauncher.feature.gestures.ExecContext
-import dev.foxlauncher.feature.gestures.navigation.ButtonAppLaunches
 import dev.foxlauncher.feature.gestures.system.AccessibilityRepair
 import dev.foxlauncher.feature.home.drag.DropAction
 import dev.foxlauncher.feature.wallpaper.RotationScheduler
@@ -85,7 +84,6 @@ class HomeViewModel @Inject constructor(
     private val nativeWidgets: NativeWidgetRegistry,
     private val appWidgetHost: FoxAppWidgetHost,
     private val appWidgetBinder: AppWidgetBinder,
-    private val buttonApps: ButtonAppLaunches,
 ) : ViewModel() {
 
     private val appsByKey = appRepository.apps.map { apps -> apps.associateBy { it.key }.toImmutableMap() }
@@ -197,11 +195,10 @@ class HomeViewModel @Inject constructor(
     fun onItemClick(item: HomeItem, sourceBounds: Rect?, options: Bundle?) {
         when (item) {
             is HomeItem.App -> uiState.value.apps[item.appKey]?.let { entry ->
-                buttonApps.open(entry.packageName, entry.userSerial) { appRepository.launch(entry, sourceBounds, options) }
+                appRepository.launch(entry, sourceBounds, options)
             }
-            is HomeItem.Shortcut -> buttonApps.open(item.packageName, item.userSerial) {
+            is HomeItem.Shortcut ->
                 appRepository.startShortcut(item.packageName, item.shortcutId, item.userSerial, sourceBounds, options)
-            }
             is HomeItem.Folder -> Unit // HomeScreen opens its sheet.
             is HomeItem.AppWidget, is HomeItem.NativeWidget -> Unit
         }

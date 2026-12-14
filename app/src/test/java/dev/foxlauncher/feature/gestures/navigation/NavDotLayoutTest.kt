@@ -40,19 +40,30 @@ class NavDotLayoutTest {
 
     @Test
     fun theRowGrowsAwayFromTheEdge() {
-        // Left: [dot][Back][Home][Recents].
-        assertEquals(0, NavDotCells.dotCell(DotMenu.NAVIGATION, right = false))
-        assertEquals(listOf(null, DotItem.BACK, DotItem.HOME, DotItem.RECENTS), (0..3).map { NavDotCells.itemAt(DotMenu.NAVIGATION, false, it) })
-        // Right: [Back][Home][Recents][dot].
-        assertEquals(3, NavDotCells.dotCell(DotMenu.NAVIGATION, right = true))
-        assertEquals(listOf(DotItem.BACK, DotItem.HOME, DotItem.RECENTS, null), (0..3).map { NavDotCells.itemAt(DotMenu.NAVIGATION, true, it) })
-        // Volume, right: [down][up][dot].
-        assertEquals(listOf(DotItem.VOLUME_DOWN, DotItem.VOLUME_UP, null), (0..2).map { NavDotCells.itemAt(DotMenu.VOLUME, true, it) })
+        // Left: [dot][Back][Home][Recents][down][up].
+        assertEquals(0, NavDotCells.dotCell(right = false))
+        assertEquals(
+            listOf(null, DotItem.BACK, DotItem.HOME, DotItem.RECENTS, DotItem.VOLUME_DOWN, DotItem.VOLUME_UP),
+            (0..5).map { NavDotCells.itemAt(false, it) },
+        )
+        // Right: [Back][Home][Recents][down][up][dot].
+        assertEquals(5, NavDotCells.dotCell(right = true))
+        assertEquals(
+            listOf(DotItem.BACK, DotItem.HOME, DotItem.RECENTS, DotItem.VOLUME_DOWN, DotItem.VOLUME_UP, null),
+            (0..5).map { NavDotCells.itemAt(true, it) },
+        )
     }
 
     @Test
     fun cellsOutsideTheRowHoldNothing() {
-        assertNull(NavDotCells.itemAt(DotMenu.VOLUME, right = false, cell = -1))
-        assertNull(NavDotCells.itemAt(DotMenu.VOLUME, right = false, cell = 3))
+        assertNull(NavDotCells.itemAt(right = false, cell = -1))
+        assertNull(NavDotCells.itemAt(right = false, cell = 6))
+    }
+
+    @Test
+    fun theOpenRowNarrowsItsCellsOnlyWhenItWouldNotFit() {
+        assertEquals(48, NavDotCells.width(size = 48, available = 1000))
+        // Six 72s are 432, wider than 400: each cell gets 400 / 6.
+        assertEquals(66, NavDotCells.width(size = 72, available = 400))
     }
 }

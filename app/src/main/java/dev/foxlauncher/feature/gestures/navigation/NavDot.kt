@@ -23,8 +23,8 @@ import kotlin.math.hypot
 
 /**
  * The floating dot over other apps (task 9.9, user request, ADR-30): a tap opens it into a row of
- * [DotMenu]'s items beside it, Back, Home and Recents in an app the user listed with buttons,
- * volume down and up elsewhere; a tap on an item acts. Dragged, it follows the finger and snaps to
+ * Back, Home, Recents, volume down and volume up beside it, in every app (ADR-31); a tap on an
+ * item acts. Dragged, it follows the finger and snaps to
  * the nearer side edge when let go, at the height it was left, which [onMoved] hears so it is kept.
  * Idle, it fades so it is out of the way; open, it closes again after a while, on a touch
  * elsewhere, or after a navigation item. It is its own accessibility-overlay window, managed by
@@ -40,6 +40,9 @@ internal class NavDot(
 
     private val density = resources.displayMetrics.density
     private var cell = (CELL_DP * density).toInt()
+
+    /** A cell's width in the open row: [cell], unless the row would not fit the screen. */
+    private var rowCell = cell
     private var idleAlpha = IDLE_ALPHA
     private val margin = (MARGIN_DP * density).toInt()
     private val minTop = (MIN_TOP_DP * density).toInt()
@@ -47,7 +50,6 @@ internal class NavDot(
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
     private val audio = context.getSystemService(AudioManager::class.java)
 
-    private var menu = DotMenu.VOLUME
     private var position = NavDotPosition.DEFAULT
     private var open = false
 
@@ -98,12 +100,7 @@ internal class NavDot(
     private val added: Boolean
         get() = parent != null
 
-    fun show(menu: DotMenu) {
-        if (this.menu != menu) {
-            this.menu = menu
-            open = false
-            if (added) relayout()
-        }
+    fun show() {
         if (added) return
         place()
         try {
@@ -162,13 +159,14 @@ internal class NavDot(
         metrics.widthPixels to metrics.heightPixels
     }
 
-    /** At rest: against its side, the row as wide as the menu when open. */
+    /** At rest: against its side, the row as wide as its cells when open. */
     private fun place() {
-        val height = screenSize().second
+        val (width, height) = screenSize()
         params.gravity = Gravity.TOP or (if (position.right) Gravity.RIGHT else Gravity.LEFT)
         params.x = margin
         params.y = position.top(height, cell, minTop, bottomMargin)
-        params.width = if (open) cell * NavDotCells.count(menu) else cell
+        rowCell = NavDotCells.width(cell, width - 2 * margin)
+        params.width = if (open) rowCell * NavDotCells.count else cell
         params.height = cell
     }
 
@@ -197,7 +195,7 @@ internal class NavDot(
         if (!open) postDelayed(fadeOut, FADE_DELAY_MS)
     }
 
-    private fun cellAt(x: Float): Int = if (x < 0) -1 else (x / cell).toInt()
+    private fun cellAt(x: Float): Int = if (x < 0) -1 else (x / rowCell).toInt()
 
     // Lint wants performClick from onTouchEvent; the dot's items act through perform, like the system's buttons.
     @SuppressLint("ClickableViewAccessibility")
@@ -212,8 +210,8 @@ internal class NavDot(
                 downX = event.rawX
                 downY = event.rawY
                 val cell = cellAt(event.x)
-                onDot = cell == NavDotCells.dotCell(menu, position.right) || !open
-                pressed = if (open) NavDotCells.itemAt(menu, position.right, cell) else null
+                onDot = cell == NavDotCells.dotCell(position.right) || !open
+                pressed = if (open) NavDotCells.itemAt(position.right, cell) else null
                 if (pressed != null) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                 invalidate()
             }
@@ -225,7 +223,7 @@ internal class NavDot(
                     params.x = dragLeft + dx.toInt()
                     params.y = dragTop + dy.toInt()
                     windowManager.updateViewLayout(this, params)
-                } else if (pressed != null && (event.y !in 0f..height.toFloat() || NavDotCells.itemAt(menu, position.right, cellAt(event.x)) != pressed)) {
+                } else if (pressed != null && (event.y !in 0f..height.toFloat() || NavDotCells.itemAt(position.right, cellAt(event.x)) != pressed)) {
                     pressed = null
                     invalidate()
                 }
@@ -329,16 +327,19 @@ internal class NavDot(
             canvas.drawCircle(h / 2, h / 2, h * DOT_RADIUS, outline)
         }
         stroke.color = colors.onSurface
-        val count = if (open) NavDotCells.count(menu) else 1
+        val count = if (open) NavDotCells.count else 1
+        val w = if (open) rowCell.toFloat() else h
+        // A narrowed row narrows its marks with it.
+        val m = minOf(w, h)
         for (i in 0 until count) {
-            val cx = h * (i + 0.5f)
-            val item = if (open) NavDotCells.itemAt(menu, position.right, i) else null
+            val cx = w * (i + 0.5f)
+            val item = if (open) NavDotCells.itemAt(position.right, i) else null
             if (item == null) {
                 // The dot's own mark: a ring around a point.
-                canvas.drawCircle(cx, h / 2, h * 0.2f, stroke)
+                canvas.drawCircle(cx, h / 2, m * 0.2f, stroke)
                 fill.color = colors.onSurface
                 fill.alpha = 255
-                canvas.drawCircle(cx, h / 2, h * 0.07f, fill)
+                canvas.drawCircle(cx, h / 2, m * 0.07f, fill)
                 fill.color = colors.surface
                 fill.alpha = SURFACE_ALPHA
                 continue
@@ -346,17 +347,17 @@ internal class NavDot(
             if (item == pressed) {
                 fill.color = colors.onSurface
                 fill.alpha = PRESSED_ALPHA
-                canvas.drawCircle(cx, h / 2, h * 0.4f, fill)
+                canvas.drawCircle(cx, h / 2, m * 0.4f, fill)
                 fill.color = colors.surface
                 fill.alpha = SURFACE_ALPHA
             }
-            drawGlyph(canvas, item, cx, h / 2)
+            drawGlyph(canvas, item, cx, h / 2, m)
         }
     }
 
-    private fun drawGlyph(canvas: Canvas, item: DotItem, cx: Float, cy: Float) {
+    private fun drawGlyph(canvas: Canvas, item: DotItem, cx: Float, cy: Float, size: Float) {
         // The glyphs grow and shrink with the dot.
-        val g = cell * GLYPH_DP / CELL_DP
+        val g = size * GLYPH_DP / CELL_DP
         when (item) {
             DotItem.BACK -> {
                 path.reset()

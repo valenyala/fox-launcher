@@ -47,7 +47,6 @@ import dev.foxlauncher.feature.home.HomeVisibility
 import dev.foxlauncher.feature.home.isDefaultLauncher
 import dev.foxlauncher.feature.shizuku.ShizukuAccess
 import dev.foxlauncher.feature.home.requestDefaultLauncherRole
-import dev.foxlauncher.feature.settings.ButtonAppsScreen
 import dev.foxlauncher.feature.settings.GesturesScreen
 import dev.foxlauncher.feature.settings.HiddenAppsScreen
 import dev.foxlauncher.feature.settings.HomeSettingsScreen
@@ -302,12 +301,7 @@ class HomeActivity : ComponentActivity() {
                                 onApplyLiveWallpaper = ::applyLiveWallpaper,
                             )
                             SettingsRoute.HIDDEN_APPS -> HiddenAppsScreen(hiltViewModel(), onBack = closeSettings)
-                            SettingsRoute.SHIZUKU -> ShizukuScreen(
-                                hiltViewModel(),
-                                onBack = closeSettings,
-                                onOpenButtonApps = { settings = settings + SettingsRoute.BUTTON_APPS },
-                            )
-                            SettingsRoute.BUTTON_APPS -> ButtonAppsScreen(hiltViewModel(), onBack = closeSettings)
+                            SettingsRoute.SHIZUKU -> ShizukuScreen(hiltViewModel(), onBack = closeSettings)
                             SettingsRoute.ICONS -> IconsScreen(hiltViewModel(), onBack = closeSettings)
                             SettingsRoute.WIDGET_BACKGROUND -> WidgetBackgroundScreen(hiltViewModel(), onBack = closeSettings)
                             null -> Unit

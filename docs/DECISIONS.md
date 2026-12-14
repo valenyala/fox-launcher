@@ -296,6 +296,7 @@ fallback). Rejected: a `SYSTEM_ALERT_WINDOW` window, which would sit under the k
 (ADR-20). A `buttons_shown_by_fox` record left by an older version is still finished by the home.
 
 ## ADR-30 A floating dot over other apps: volume, or Back, Home and Recents in apps with buttons
+**Superseded in part by ADR-31** (2026-12-14): the dot has all five items everywhere, and the app list is gone.
 
 The user asked (2026-12-11) for a dot like a phone's floating assistive button instead of the 48 dp bar of ADR-29, in
 every app: in apps on the "Apps with buttons" list it opens into Back, Home and Recents; elsewhere into volume down
@@ -314,6 +315,18 @@ The volume dot shows on Fox's home too (user, 2026-12-11), where the strips neve
 home's pause and resume around a Home press. Size (36–72 dp, default 52, `nav_dot_size_dp`) and idle visibility
 (10–100 %, default 45, `nav_dot_idle_percent`) are sliders under the switch (user, same day); the glyphs scale with
 the size, and a dot on screen follows each step at once.
+
+## ADR-31 The floating dot always has Back, Home, Recents and volume; no app list
+
+The user asked (2026-12-14) for the three navigation buttons on the dot always, so the "Apps with buttons" list could
+go. The open dot is one row: the dot's cell, then Back, Home, Recents, volume down, volume up (`DotItem` order),
+growing away from its edge, in every app and on the home, while the switch is on. Six cells at the largest size
+(72 dp) are wider than a narrow phone, so `NavDotCells.width` narrows the open row's cells, and their marks, to fit
+the screen less the margins; the closed dot keeps the user's size. Removed: `button_apps`, `button_bar_by_fox`,
+`ButtonAppsScreen`, the Shizuku screen's row, `ButtonAppLaunches.open` (every launch goes straight to
+`AppRepository`), and the rule that a listed app got the dot with the switch off and no strips. The old keys stay in
+DataStore, unread. Kept: the home still finishes a `buttons_shown_by_fox` record an older version (task 9.7) left,
+and that record still keeps the strips down until then.
 
 ## Dependency log
 (append `- <lib> <version> — reason` when adding a dependency)

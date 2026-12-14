@@ -59,7 +59,6 @@ object ShizukuTestTags {
     const val STATUS = "shizuku_status"
     const val ACTION = "shizuku_action"
     const val NAVIGATION_SWITCH = "navigation_buttons_switch"
-    const val BUTTON_APPS = "button_apps"
 }
 
 /**
@@ -82,16 +81,9 @@ class ShizukuViewModel @Inject constructor(
     private val shizuku: ShizukuAccess,
     private val navigationButtons: NavigationButtons,
     private val buttonApps: ButtonAppLaunches,
-    appRepository: AppRepository,
-    settings: FoxSettings,
 ) : ViewModel() {
 
     val deepBoost: StateFlow<DeepBoostState> = boost.state
-
-    /** How many installed apps open with the buttons (task 9.7); uninstalled ones still listed do not count. */
-    val buttonAppsCount: StateFlow<Int> = combine(appRepository.apps, settings.buttonApps) { apps, listed ->
-        apps.count { it.key in listed }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), 0)
 
     private val _navigation = MutableStateFlow(NavigationButtonsState())
     val navigation: StateFlow<NavigationButtonsState> = _navigation.asStateFlow()
@@ -144,10 +136,9 @@ class ShizukuViewModel @Inject constructor(
 }
 
 @Composable
-fun ShizukuScreen(viewModel: ShizukuViewModel, onBack: () -> Unit, onOpenButtonApps: () -> Unit, modifier: Modifier = Modifier) {
+fun ShizukuScreen(viewModel: ShizukuViewModel, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val deepBoost by viewModel.deepBoost.collectAsStateWithLifecycle()
     val navigation by viewModel.navigation.collectAsStateWithLifecycle()
-    val buttonAppsCount by viewModel.buttonAppsCount.collectAsStateWithLifecycle()
     BackHandler(onBack = onBack)
     LifecycleResumeEffect(Unit) {
         viewModel.refresh()
@@ -156,11 +147,9 @@ fun ShizukuScreen(viewModel: ShizukuViewModel, onBack: () -> Unit, onOpenButtonA
     ShizukuContent(
         deepBoost = deepBoost,
         navigation = navigation,
-        buttonAppsCount = buttonAppsCount,
         onBack = onBack,
         onDeepBoostChange = viewModel::setDeepBoost,
         onNavigationButtonsHiddenChange = viewModel::setNavigationButtonsHidden,
-        onOpenButtonApps = onOpenButtonApps,
         onRequestPermission = viewModel::requestPermission,
         onOpenShizuku = viewModel::openShizuku,
         modifier = modifier,
@@ -178,11 +167,9 @@ fun ShizukuScreen(viewModel: ShizukuViewModel, onBack: () -> Unit, onOpenButtonA
 fun ShizukuContent(
     deepBoost: DeepBoostState,
     navigation: NavigationButtonsState,
-    buttonAppsCount: Int,
     onBack: () -> Unit,
     onDeepBoostChange: (Boolean) -> Unit,
     onNavigationButtonsHiddenChange: (Boolean) -> Unit,
-    onOpenButtonApps: () -> Unit,
     onRequestPermission: () -> Unit,
     onOpenShizuku: () -> Unit,
     modifier: Modifier = Modifier,
@@ -265,22 +252,6 @@ fun ShizukuContent(
                 modifier = Modifier
                     .toggleable(value = hidden, enabled = canChange, role = Role.Switch, onValueChange = onNavigationButtonsHiddenChange)
                     .testTag(ShizukuTestTags.NAVIGATION_SWITCH),
-            )
-            // Per app (task 9.7): what each app does is on its own screen; here how many and whether it matters now.
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.button_apps_title)) },
-                supportingContent = {
-                    Text(
-                        when {
-                            buttonAppsCount > 0 && navigation.hidden == false -> stringResource(R.string.button_apps_everywhere)
-                            buttonAppsCount > 0 -> pluralStringResource(R.plurals.button_apps_count, buttonAppsCount, buttonAppsCount)
-                            else -> stringResource(R.string.button_apps_none)
-                        },
-                    )
-                },
-                modifier = Modifier
-                    .clickable(onClick = onOpenButtonApps)
-                    .testTag(ShizukuTestTags.BUTTON_APPS),
             )
         }
     }

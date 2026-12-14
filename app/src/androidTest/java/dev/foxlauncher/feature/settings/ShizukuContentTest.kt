@@ -35,7 +35,6 @@ class ShizukuContentTest {
     private val calls = mutableListOf<String>()
     private var deepBoost by mutableStateOf(DeepBoostState(ShizukuStatus.NOT_INSTALLED, enabled = false))
     private var navigation by mutableStateOf(NavigationButtonsState(hidden = false))
-    private var buttonAppsCount by mutableStateOf(0)
 
     private fun show() {
         composeRule.setContent {
@@ -43,11 +42,9 @@ class ShizukuContentTest {
                 ShizukuContent(
                     deepBoost = deepBoost,
                     navigation = navigation,
-                    buttonAppsCount = buttonAppsCount,
                     onBack = { calls += "back" },
                     onDeepBoostChange = { calls += "deep boost $it" },
                     onNavigationButtonsHiddenChange = { calls += "hidden $it" },
-                    onOpenButtonApps = { calls += "button apps" },
                     onRequestPermission = { calls += "permission" },
                     onOpenShizuku = { calls += "open" },
                 )
@@ -137,25 +134,6 @@ class ShizukuContentTest {
         navigation = NavigationButtonsState(hidden = null)
         composeRule.onNodeWithText(context.getString(R.string.navigation_buttons_unknown)).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag(ShizukuTestTags.NAVIGATION_SWITCH).assertIsOff().assertIsEnabled()
-    }
-
-    @Test
-    fun theAppsWithoutButtonsRowSaysHowManyAndWhetherTheyMatterNow() {
-        deepBoost = DeepBoostState(ShizukuStatus.READY, enabled = false)
-        navigation = NavigationButtonsState(hidden = true)
-        show()
-
-        composeRule.onNodeWithText(context.getString(R.string.button_apps_none)).performScrollTo().assertIsDisplayed()
-
-        buttonAppsCount = 2
-        val two = context.resources.getQuantityString(R.plurals.button_apps_count, 2, 2)
-        composeRule.onNodeWithText(two).performScrollTo().assertIsDisplayed()
-
-        navigation = NavigationButtonsState(hidden = false)
-        composeRule.onNodeWithText(context.getString(R.string.button_apps_everywhere)).performScrollTo().assertIsDisplayed()
-
-        composeRule.onNodeWithTag(ShizukuTestTags.BUTTON_APPS).performClick()
-        assertEquals(listOf("button apps"), calls)
     }
 
     @Test

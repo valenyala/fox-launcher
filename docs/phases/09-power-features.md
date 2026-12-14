@@ -66,3 +66,10 @@ Each task is independent and opt-in for the user. Do not start this phase before
   `NavDotCells` unit tested.
 - Device: listed app → dot, tap → Back/Home/Recents act; unlisted app with the switch on → volume panel moves; drag
   to the other side → it stays there after Home and back; rotate → same side, same height.
+
+## 9.10 Dot with every button, no app list (user request, 2026-12-14, ADR-31)
+- The open dot always has Back, Home, Recents, volume down and up, in every app and on the home, while the switch is
+  on. "Apps with buttons" (list, screen, launch hook, `button_bar_by_fox`) removed. At sizes where six cells do not
+  fit the screen, the open row's cells narrow. Pure `NavWindows`, `NavDotCells` unit tested.
+- Device: switch on → any app, tap the dot → five items, each acts; dot at 72 dp → open row fits the screen; Settings
+  → Shizuku has no "Apps with buttons" row.
