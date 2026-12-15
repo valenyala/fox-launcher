@@ -179,7 +179,7 @@
     <string name="wallpaper_show_now">show it now</string>
     <string name="wallpaper_show_now_button">Show now</string>
     <string name="wallpaper_entry_failing">Cannot be read: skipped</string>
-    <string name="wallpaper_pictures_hint">Tap a picture to choose where it shows (home screen, lock screen or both), to show it now or to remove it. Touch and hold it to choose the part shown. The lock screen gets a still image of its pictures when the screen goes off.</string>
+    <string name="wallpaper_pictures_hint">Tap a picture to choose where it shows (home screen, lock screen or both), to show it now or to remove it. Touch and hold it to choose the part shown. Select changes many at once. The lock screen gets a still image of its pictures when the screen goes off.</string>
     <string name="wallpaper_framing_title">choose the part shown</string>
     <string name="wallpaper_framing_hint">Drag to move, pinch to zoom</string>
     <string name="wallpaper_framing_reset">Reset</string>
@@ -212,6 +212,17 @@
     <string name="wallpaper_private">Private</string>
     <string name="wallpaper_private_summary">Listed and rotated only while the Private wallpapers widget is on</string>
     <string name="wallpaper_target_change">change where it shows</string>
+    <string name="wallpaper_select">Select</string>
+    <string name="wallpaper_select_all">All</string>
+    <string name="wallpaper_select_none">None</string>
+    <string name="wallpaper_select_close">stop selecting</string>
+    <string name="wallpaper_select_change">Change</string>
+    <string name="wallpaper_select_toggle">select or deselect</string>
+    <plurals name="wallpaper_selected">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <string name="wallpaper_bulk_done">Done</string>
     <string name="settings_title">Home settings</string>
     <string name="settings_gestures">Gestures</string>
     <string name="settings_gestures_summary">What each swipe, tap and pinch does</string>

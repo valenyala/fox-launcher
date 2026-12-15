@@ -92,13 +92,23 @@ abstract class WallpaperDao {
     @Query("UPDATE wallpaper_entries SET focusX = :focusX, focusY = :focusY, zoom = :zoom WHERE id = :id")
     abstract suspend fun setFraming(id: Long, focusX: Float, focusY: Float, zoom: Float)
 
-    /** Marks the picture private or not. */
-    @Query("UPDATE wallpaper_entries SET isPrivate = :isPrivate WHERE id = :id")
-    abstract suspend fun setPrivate(id: Long, isPrivate: Boolean)
+    /** Marks the pictures private or not, any number at once. */
+    @Transaction
+    open suspend fun setPrivate(ids: Collection<Long>, isPrivate: Boolean) {
+        ids.chunked(MAX_IDS_PER_QUERY).forEach { setPrivateChunk(it, isPrivate) }
+    }
 
-    /** Where the image shows: the home screen, the lock screen or both. */
-    @Query("UPDATE wallpaper_entries SET target = :target WHERE id = :id")
-    abstract suspend fun setTarget(id: Long, target: WallpaperTarget)
+    @Query("UPDATE wallpaper_entries SET isPrivate = :isPrivate WHERE id IN (:ids)")
+    protected abstract suspend fun setPrivateChunk(ids: List<Long>, isPrivate: Boolean)
+
+    /** Where the images show: the home screen, the lock screen or both; any number at once. */
+    @Transaction
+    open suspend fun setTarget(ids: Collection<Long>, target: WallpaperTarget) {
+        ids.chunked(MAX_IDS_PER_QUERY).forEach { setTargetChunk(it, target) }
+    }
+
+    @Query("UPDATE wallpaper_entries SET target = :target WHERE id IN (:ids)")
+    protected abstract suspend fun setTargetChunk(ids: List<Long>, target: WallpaperTarget)
 
     /** Every image to one target; used once, for users of the old "also change the lock screen" switch. */
     @Query("UPDATE wallpaper_entries SET target = :target")
@@ -114,5 +124,10 @@ abstract class WallpaperDao {
         if (removedIds.isNotEmpty()) deleteEntries(removedIds)
         if (changed.isNotEmpty()) updateAll(changed)
         if (added.isNotEmpty()) upsertAll(added.map { it.copy(sourceId = sourceId) })
+    }
+
+    private companion object {
+        /** SQLite before 3.32 (API 29 and 30) takes at most 999 bound values in one statement. */
+        const val MAX_IDS_PER_QUERY = 500
     }
 }

@@ -157,14 +157,14 @@ class WallpaperSettingsViewModel @Inject constructor(
         viewModelScope.launch { settings.setRotateOnPageChange(enabled) }
     }
 
-    /** Aims a picture at the home screen, the lock screen or both. */
-    fun setTarget(entryId: Long, target: WallpaperTarget) {
-        viewModelScope.launch { rotation.setTarget(entryId, target) }
+    /** Aims pictures, one or many, at the home screen, the lock screen or both. */
+    fun setTarget(entryIds: Set<Long>, target: WallpaperTarget) {
+        viewModelScope.launch { rotation.setTarget(entryIds, target) }
     }
 
-    /** Marks a picture private (hidden while the switch is off) or not. */
-    fun setPrivate(entryId: Long, isPrivate: Boolean) {
-        viewModelScope.launch { rotation.setPrivate(entryId, isPrivate) }
+    /** Marks pictures, one or many, private (hidden while the switch is off) or not. */
+    fun setPrivate(entryIds: Set<Long>, isPrivate: Boolean) {
+        viewModelScope.launch { rotation.setPrivate(entryIds, isPrivate) }
     }
 
     /** Takes one picture out of the rotation; one on screen is replaced. */

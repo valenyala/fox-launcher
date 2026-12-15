@@ -5,8 +5,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -100,6 +105,68 @@ class WallpaperSettingsContentTest {
         composeRule.onNode(hasText(string(R.string.wallpaper_target_home)) and hasAnyAncestor(hasTestTag(WallpaperSettingsTestTags.TARGET_PICKER))).performClick()
 
         assertEquals(listOf("target 7 LOCK", "target 8 HOME"), calls)
+    }
+
+    @Test
+    fun severalPicturesChangeWhereTheyShowAndPrivacyAtOnce() {
+        setContent(WallpaperSettingsUiState(sources = listOf(builtIn), entries = threePictures))
+
+        startSelecting()
+        composeRule.onNodeWithContentDescription("Lake").performClick()
+        composeRule.onNodeWithContentDescription("Sea").performClick()
+        composeRule.onNodeWithText(plural(R.plurals.wallpaper_selected, 2)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.wallpaper_select_change)).performClick()
+
+        // Lake is on the home screen, Sea on the lock screen: no target is common to both.
+        listOf(R.string.wallpaper_target_home, R.string.wallpaper_target_lock, R.string.wallpaper_target_both).forEach {
+            bulkPickerNode(string(it)).assertIsNotSelected()
+        }
+        bulkPickerNode(string(R.string.wallpaper_target_lock)).performClick()
+        bulkPickerNode(string(R.string.wallpaper_private)).performClick()
+        composeRule.onNodeWithText(string(R.string.wallpaper_bulk_done)).performClick()
+
+        assertEquals(listOf("target 7,9 LOCK", "private 7,9 true"), calls)
+        composeRule.onNodeWithTag(WallpaperSettingsTestTags.BULK_PICKER).assertDoesNotExist()
+        composeRule.onNodeWithText(string(R.string.wallpaper_select)).assertIsDisplayed()
+    }
+
+    @Test
+    fun theBulkChoiceShowsWhatThePicturesShare() {
+        val shared = threePictures.map { it.copy(target = WallpaperTarget.BOTH) }
+        setContent(WallpaperSettingsUiState(sources = listOf(builtIn), entries = shared))
+
+        startSelecting()
+        composeRule.onNodeWithText(string(R.string.wallpaper_select_all)).performClick()
+        composeRule.onNodeWithText(plural(R.plurals.wallpaper_selected, 3)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.wallpaper_select_change)).performClick()
+
+        bulkPickerNode(string(R.string.wallpaper_target_both)).assertIsSelected()
+        // Hill alone is private: the box is half-filled, and a tap makes them all private.
+        bulkPickerNode(string(R.string.wallpaper_private))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.Indeterminate))
+            .performClick()
+
+        assertEquals(listOf("private 7,8,9 true"), calls)
+    }
+
+    @Test
+    fun whileSelectingATapPicksAPictureAndBackStopsSelecting() {
+        setContent(WallpaperSettingsUiState(sources = listOf(builtIn), entries = threePictures, showingId = 7))
+
+        startSelecting()
+        composeRule.onNodeWithContentDescription("Lake").assertIsNotSelected()
+        composeRule.onNodeWithText(string(R.string.wallpaper_select_change)).assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription("Hill").performClick()
+        composeRule.onNodeWithContentDescription("Hill").assertIsSelected()
+        composeRule.onNodeWithContentDescription("Hill").performTouchInput { longClick() }
+        composeRule.onNodeWithContentDescription("Hill").assertIsNotSelected()
+        composeRule.onNodeWithTag(WallpaperSettingsTestTags.TARGET_PICKER).assertDoesNotExist()
+
+        composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+
+        composeRule.onNodeWithText(string(R.string.wallpaper_select)).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Lake").assertIsSelected()
+        assertEquals(emptyList(), calls, "no framing, no target change, settings not left")
     }
 
     @Test
@@ -250,6 +317,20 @@ class WallpaperSettingsContentTest {
         composeRule.onNodeWithText(string(R.string.wallpaper_pictures_empty)).assertIsDisplayed()
     }
 
+    private val threePictures = listOf(
+        WallpaperEntryUi(7, "content://x/7", "Lake", failing = false, target = WallpaperTarget.HOME),
+        WallpaperEntryUi(8, "content://x/8", "Hill", failing = false, target = WallpaperTarget.BOTH, isPrivate = true),
+        WallpaperEntryUi(9, "content://x/9", "Sea", failing = false, target = WallpaperTarget.LOCK),
+    )
+
+    private fun startSelecting() {
+        composeRule.onNodeWithTag(WallpaperSettingsTestTags.LIST).performScrollToNode(hasContentDescription("Sea"))
+        composeRule.onNodeWithText(string(R.string.wallpaper_select)).performClick()
+    }
+
+    private fun bulkPickerNode(text: String) =
+        composeRule.onNode(hasText(text) and hasAnyAncestor(hasTestTag(WallpaperSettingsTestTags.BULK_PICKER)))
+
     private fun setContent(state: WallpaperSettingsUiState = WallpaperSettingsUiState()) {
         composeRule.setContent {
             FoxTheme { WallpaperSettingsContent(state = state, actions = RecordingActions()) }
@@ -284,8 +365,8 @@ class WallpaperSettingsContentTest {
         override fun setShuffle(enabled: Boolean) { calls += "shuffle $enabled" }
         override fun setCrossfadeMs(ms: Int) { calls += "crossfade $ms" }
         override fun editFraming(entryId: Long) { calls += "frame $entryId" }
-        override fun setTarget(entryId: Long, target: WallpaperTarget) { calls += "target $entryId $target" }
-        override fun setPrivate(entryId: Long, isPrivate: Boolean) { calls += "private $entryId $isPrivate" }
+        override fun setTarget(entryIds: Set<Long>, target: WallpaperTarget) { calls += "target ${entryIds.sorted().joinToString(",")} $target" }
+        override fun setPrivate(entryIds: Set<Long>, isPrivate: Boolean) { calls += "private ${entryIds.sorted().joinToString(",")} $isPrivate" }
         override fun removeEntry(entryId: Long) { calls += "remove entry $entryId" }
         override fun addFolder() { calls += "add folder" }
         override fun addPictures() { calls += "add pictures" }

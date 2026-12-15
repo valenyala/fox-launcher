@@ -26,6 +26,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.triStateToggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -41,7 +43,9 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -62,6 +66,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -82,6 +87,7 @@ object WallpaperSettingsTestTags {
     const val LIST = "wallpaper_settings_list"
     const val INTERVAL_PICKER = "wallpaper_interval_picker"
     const val TARGET_PICKER = "wallpaper_target_picker"
+    const val BULK_PICKER = "wallpaper_bulk_picker"
     const val CROSSFADE = "wallpaper_crossfade"
 }
 
@@ -99,10 +105,10 @@ interface WallpaperSettingsActions {
     fun setCrossfadeMs(ms: Int)
     /** Opens the framing editor for one picture (ADR-26). */
     fun editFraming(entryId: Long)
-    /** Aims a picture at the home screen, the lock screen or both. */
-    fun setTarget(entryId: Long, target: WallpaperTarget)
-    /** Marks a picture private: shown only while the private wallpapers switch (a widget) is on. */
-    fun setPrivate(entryId: Long, isPrivate: Boolean)
+    /** Aims pictures, one or many, at the home screen, the lock screen or both. */
+    fun setTarget(entryIds: Set<Long>, target: WallpaperTarget)
+    /** Marks pictures, one or many, private: shown only while the private wallpapers switch (a widget) is on. */
+    fun setPrivate(entryIds: Set<Long>, isPrivate: Boolean)
     /** Takes one picture out of the rotation. */
     fun removeEntry(entryId: Long)
     fun addFolder()
@@ -154,8 +160,8 @@ fun WallpaperSettingsScreen(
             override fun editFraming(entryId: Long) {
                 framingId = entryId
             }
-            override fun setTarget(entryId: Long, target: WallpaperTarget) = viewModel.setTarget(entryId, target)
-            override fun setPrivate(entryId: Long, isPrivate: Boolean) = viewModel.setPrivate(entryId, isPrivate)
+            override fun setTarget(entryIds: Set<Long>, target: WallpaperTarget) = viewModel.setTarget(entryIds, target)
+            override fun setPrivate(entryIds: Set<Long>, isPrivate: Boolean) = viewModel.setPrivate(entryIds, isPrivate)
             override fun removeEntry(entryId: Long) = viewModel.removeEntry(entryId)
             override fun addFolder() = launchPicker { folderPicker.launch(null) }
             override fun addPictures() = launchPicker {
@@ -198,7 +204,8 @@ private fun launchPicker(launch: () -> Unit) {
 /**
  * Everything about the wallpaper (tasks 4.4–4.7): whether Fox's live wallpaper is applied, "next
  * now", what changes it, how it looks, where the pictures come from, and the pictures themselves
- * (tap one to show it).
+ * (tap one to show it). "Select" picks several pictures to change where they show, or whether they
+ * are private, all at once.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -210,13 +217,39 @@ fun WallpaperSettingsContent(
     var pickingInterval by rememberSaveable { mutableStateOf(false) }
     var choosingTarget by rememberSaveable { mutableStateOf<Long?>(null) }
     var removing by rememberSaveable { mutableStateOf<Long?>(null) }
+    /** The pictures picked to change together; null while not selecting. */
+    var selection by rememberSaveable { mutableStateOf<Set<Long>?>(null) }
+    var changingSelection by rememberSaveable { mutableStateOf(false) }
+    // Ids of pictures that left the list (removed, or private with the switch off) are not counted.
+    val picked = selection?.let { ids -> state.entries.filter { it.id in ids } }
     BackHandler(onBack = actions::back)
+    BackHandler(enabled = selection != null) { selection = null }
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.settings_wallpaper)) },
-                navigationIcon = { BackButton(actions::back) },
-            )
+            if (picked == null) {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.settings_wallpaper)) },
+                    navigationIcon = { BackButton(actions::back) },
+                )
+            } else {
+                val all = picked.size == state.entries.size
+                TopAppBar(
+                    title = { Text(pluralStringResource(R.plurals.wallpaper_selected, picked.size, picked.size)) },
+                    navigationIcon = {
+                        IconButton(onClick = { selection = null }) {
+                            Icon(painterResource(R.drawable.ic_close), stringResource(R.string.wallpaper_select_close))
+                        }
+                    },
+                    actions = {
+                        TextButton(onClick = { selection = if (all) emptySet() else state.entries.map { it.id }.toSet() }) {
+                            Text(stringResource(if (all) R.string.wallpaper_select_none else R.string.wallpaper_select_all))
+                        }
+                        TextButton(onClick = { changingSelection = true }, enabled = picked.isNotEmpty()) {
+                            Text(stringResource(R.string.wallpaper_select_change))
+                        }
+                    },
+                )
+            }
         },
         modifier = modifier.fillMaxSize(),
     ) { padding ->
@@ -288,7 +321,16 @@ fun WallpaperSettingsContent(
                     ActionRow(R.drawable.ic_add_photo, R.string.wallpaper_add_pictures, R.string.wallpaper_add_pictures_summary, actions::addPictures)
                 }
 
-                item { SectionHeader(R.string.wallpaper_section_pictures) }
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) { SectionHeader(R.string.wallpaper_section_pictures) }
+                        if (selection == null && state.entries.size > 1) {
+                            TextButton(onClick = { selection = emptySet() }, modifier = Modifier.padding(top = 16.dp, end = 8.dp)) {
+                                Text(stringResource(R.string.wallpaper_select))
+                            }
+                        }
+                    }
+                }
                 if (state.entries.isNotEmpty()) {
                     item {
                         Text(
@@ -313,13 +355,26 @@ fun WallpaperSettingsContent(
                         modifier = Modifier.padding(horizontal = GRID_PADDING, vertical = GRID_GAP / 2),
                     ) {
                         row.forEach { entry ->
-                            Thumbnail(
-                                entry,
-                                showing = entry.id == state.showingId || entry.id == state.lockShowingId,
-                                onClick = { choosingTarget = entry.id },
-                                onLongClick = { actions.editFraming(entry.id) },
-                                modifier = Modifier.weight(1f),
-                            )
+                            val ids = selection
+                            if (ids == null) {
+                                Thumbnail(
+                                    entry,
+                                    showing = entry.id == state.showingId || entry.id == state.lockShowingId,
+                                    onClick = { choosingTarget = entry.id },
+                                    onLongClick = { actions.editFraming(entry.id) },
+                                    modifier = Modifier.weight(1f),
+                                )
+                            } else {
+                                val toggle = { selection = if (entry.id in ids) ids - entry.id else ids + entry.id }
+                                Thumbnail(
+                                    entry,
+                                    showing = false,
+                                    picked = entry.id in ids,
+                                    onClick = toggle,
+                                    onLongClick = toggle,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
                         }
                         repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                     }
@@ -342,8 +397,8 @@ fun WallpaperSettingsContent(
             entry = entry,
             // The last picture stays: with none the wallpaper would be blank.
             canRemove = state.entries.size > 1,
-            onPick = { actions.setTarget(entry.id, it) },
-            onPrivate = { actions.setPrivate(entry.id, it) },
+            onPick = { actions.setTarget(setOf(entry.id), it) },
+            onPrivate = { actions.setPrivate(setOf(entry.id), it) },
             onRemove = {
                 choosingTarget = null
                 actions.removeEntry(entry.id)
@@ -353,6 +408,21 @@ fun WallpaperSettingsContent(
                 actions.show(entry.id)
             },
             onDismiss = { choosingTarget = null },
+        )
+    }
+    // The dialog closes by itself when its pictures leave the list (marked private with the switch off).
+    LaunchedEffect(picked.isNullOrEmpty()) { if (picked.isNullOrEmpty()) changingSelection = false }
+    if (changingSelection && !picked.isNullOrEmpty()) {
+        val ids = picked.map { it.id }.toSet()
+        BulkPicker(
+            entries = picked,
+            onPick = { actions.setTarget(ids, it) },
+            onPrivate = { actions.setPrivate(ids, it) },
+            onDone = {
+                changingSelection = false
+                selection = null
+            },
+            onDismiss = { changingSelection = false },
         )
     }
     state.sources.firstOrNull { it.id == removing }?.let { source ->
@@ -500,21 +570,31 @@ private fun ActionRow(icon: Int, label: Int, summary: Int, onClick: () -> Unit) 
 
 /**
  * One wallpaper, cropped to the part chosen for the screen (ADR-26); tap chooses where it shows, touch and hold
- * frames it. The one showing is outlined, one that cannot be read is dimmed.
+ * frames it. The one showing is outlined, one that cannot be read is dimmed. While selecting, [picked] is not
+ * null: a tap or a touch and hold picks it or lets it go, and a picked one is outlined and ticked.
  */
 @Composable
-private fun Thumbnail(entry: WallpaperEntryUi, showing: Boolean, onClick: () -> Unit, onLongClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun Thumbnail(
+    entry: WallpaperEntryUi,
+    showing: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    picked: Boolean? = null,
+) {
     val shape = MaterialTheme.shapes.small
+    val outlined = picked ?: showing
+    val clickLabel = stringResource(if (picked == null) R.string.wallpaper_target_change else R.string.wallpaper_select_toggle)
     Box(
         modifier
             .aspectRatio(THUMB_ASPECT)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceVariant)
-            .then(if (showing) Modifier.border(SHOWING_BORDER, MaterialTheme.colorScheme.primary, shape) else Modifier)
-            .semantics { selected = showing }
+            .then(if (outlined) Modifier.border(SHOWING_BORDER, MaterialTheme.colorScheme.primary, shape) else Modifier)
+            .semantics { selected = outlined }
             .combinedClickable(
-                onClickLabel = stringResource(R.string.wallpaper_target_change),
-                onLongClickLabel = stringResource(R.string.wallpaper_framing_title),
+                onClickLabel = clickLabel,
+                onLongClickLabel = if (picked == null) stringResource(R.string.wallpaper_framing_title) else clickLabel,
                 onLongClick = onLongClick,
                 onClick = onClick,
             ),
@@ -541,7 +621,8 @@ private fun Thumbnail(entry: WallpaperEntryUi, showing: Boolean, onClick: () -> 
                     .size(20.dp),
             )
         }
-        // Where it shows; a tap anywhere on the picture, this too, opens the choice.
+        if (picked != null) PickMark(picked, Modifier.align(Alignment.TopStart).padding(6.dp))
+        // Where it shows; a tap anywhere on the picture, this too, opens the choice (or picks it while selecting).
         Text(
             text = stringResource(targetLabel(entry.target)),
             style = MaterialTheme.typography.labelMedium,
@@ -552,8 +633,31 @@ private fun Thumbnail(entry: WallpaperEntryUi, showing: Boolean, onClick: () -> 
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = TARGET_BAR_ALPHA))
-                .clickable(onClickLabel = stringResource(R.string.wallpaper_target_change), onClick = onClick)
+                .clickable(onClickLabel = clickLabel, onClick = onClick)
                 .padding(vertical = 6.dp),
+        )
+    }
+}
+
+/** A tick on a picked picture, an empty ring on one that is not; on a disc so it reads on any picture. */
+@Composable
+private fun PickMark(picked: Boolean, modifier: Modifier = Modifier) {
+    val size = Modifier.size(PICK_MARK_SIZE)
+    if (picked) {
+        Icon(
+            painterResource(R.drawable.ic_check_circle),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = modifier
+                .then(size)
+                .background(MaterialTheme.colorScheme.surface, CircleShape),
+        )
+    } else {
+        Box(
+            modifier
+                .then(size)
+                .background(Color.Black.copy(alpha = PICK_RING_SCRIM), CircleShape)
+                .border(2.dp, Color.White, CircleShape),
         )
     }
 }
@@ -612,6 +716,58 @@ private fun TargetPicker(
     )
 }
 
+/**
+ * Where [entries], picked together, show and whether they are private; each choice is saved for all of them at
+ * once. A target is marked only when they all share it; the private box is half-filled when only some are.
+ */
+@Composable
+private fun BulkPicker(
+    entries: List<WallpaperEntryUi>,
+    onPick: (WallpaperTarget) -> Unit,
+    onPrivate: (Boolean) -> Unit,
+    onDone: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val privateState = when {
+        entries.all { it.isPrivate } -> ToggleableState.On
+        entries.none { it.isPrivate } -> ToggleableState.Off
+        else -> ToggleableState.Indeterminate
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = onDone) { Text(stringResource(R.string.wallpaper_bulk_done)) } },
+        title = { Text(pluralStringResource(R.plurals.wallpaper_source_pictures, entries.size, entries.size)) },
+        text = {
+            Column {
+                WallpaperTarget.entries.forEach { target ->
+                    val all = entries.all { it.target == target }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectable(selected = all, role = Role.RadioButton) { onPick(target) }
+                            .padding(vertical = 4.dp),
+                    ) {
+                        RadioButton(selected = all, onClick = null)
+                        Spacer(Modifier.width(12.dp))
+                        Text(stringResource(targetLabel(target)))
+                    }
+                }
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.wallpaper_private)) },
+                    supportingContent = { Text(stringResource(R.string.wallpaper_private_summary)) },
+                    // The row handles the toggle; a mixed choice becomes all private.
+                    trailingContent = { TriStateCheckbox(state = privateState, onClick = null) },
+                    modifier = Modifier.triStateToggleable(state = privateState, role = Role.Checkbox) {
+                        onPrivate(privateState != ToggleableState.On)
+                    },
+                )
+            }
+        },
+        modifier = Modifier.testTag(WallpaperSettingsTestTags.BULK_PICKER),
+    )
+}
+
 @Composable
 private fun IntervalPicker(current: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
@@ -661,3 +817,5 @@ private const val THUMB_ASPECT = 0.5f
 private val SHOWING_BORDER = 3.dp
 private const val FAILING_ALPHA = 0.4f
 private const val TARGET_BAR_ALPHA = 0.8f
+private val PICK_MARK_SIZE = 22.dp
+private const val PICK_RING_SCRIM = 0.25f

@@ -172,9 +172,9 @@ class RotationScheduler @Inject constructor(
         }
     }
 
-    /** Marks a picture private or not; the switch decides whether private ones show. */
-    suspend fun setPrivate(entryId: Long, isPrivate: Boolean) {
-        mutex.withLock { dao.setPrivate(entryId, isPrivate) }
+    /** Marks pictures private or not, one or many at once; the switch decides whether private ones show. */
+    suspend fun setPrivate(entryIds: Collection<Long>, isPrivate: Boolean) {
+        mutex.withLock { dao.setPrivate(entryIds, isPrivate) }
         privateChanged()
     }
 
@@ -184,10 +184,13 @@ class RotationScheduler @Inject constructor(
      */
     fun privateChanged() = showingRemoved()
 
-    /** Aims entry [entryId] at the home screen, the lock screen or both. The lock screen catches up at its next screen off. */
-    suspend fun setTarget(entryId: Long, target: WallpaperTarget) {
+    /**
+     * Aims entries [entryIds], one or many, at the home screen, the lock screen or both. The lock screen catches up
+     * at its next screen off.
+     */
+    suspend fun setTarget(entryIds: Collection<Long>, target: WallpaperTarget) {
         mutex.withLock {
-            dao.setTarget(entryId, target)
+            dao.setTarget(entryIds, target)
             // It may have left the lock screen's images, or the home screen's, or the lock screen has just got its first.
             if (!LiveWallpaper.isFoxActive(context)) StaticApplyWorker.enqueue(WorkManager.getInstance(context))
         }

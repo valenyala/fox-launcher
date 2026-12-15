@@ -3,6 +3,7 @@ package dev.foxlauncher.core.data.db
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.foxlauncher.core.model.WallpaperTarget
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -45,10 +46,26 @@ class WallpaperDaoTest {
     fun privatePicturesRotateOnlyWhileTheSwitchIsOn() = runBlocking {
         val id = dao.insertSource(source("On"))
         dao.applyScan(id, listOf(entry("a"), entry("b")), emptyList(), emptyList())
-        dao.setPrivate(dao.getEntries(id).single { it.displayName == "b" }.id, true)
+        dao.setPrivate(listOf(dao.getEntries(id).single { it.displayName == "b" }.id), true)
 
         assertEquals(listOf("a"), dao.observeRotationEntries(showPrivate = false).first().map { it.displayName })
         assertEquals(listOf("a", "b"), dao.observeRotationEntries(showPrivate = true).first().map { it.displayName })
+    }
+
+    @Test
+    fun manyPicturesChangeTargetAndPrivacyAtOnce() = runBlocking {
+        // More than the 999 values SQLite before 3.32 (API 29, 30) takes in one statement.
+        val id = dao.insertSource(source("Folder"))
+        dao.applyScan(id, (1..1200).map { entry("p$it") } + entry("other"), emptyList(), emptyList())
+        val (other, many) = dao.getEntries(id).partition { it.displayName == "other" }
+
+        dao.setTarget(many.map { it.id }, WallpaperTarget.LOCK)
+        dao.setPrivate(many.map { it.id }, true)
+
+        val after = dao.getEntries(id).groupBy { it.displayName == "other" }
+        assertTrue(after.getValue(false).all { it.target == WallpaperTarget.LOCK && it.isPrivate })
+        assertEquals(other.single().target, after.getValue(true).single().target)
+        assertEquals(false, after.getValue(true).single().isPrivate)
     }
 
     @Test
