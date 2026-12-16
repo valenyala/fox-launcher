@@ -328,6 +328,18 @@ the screen less the margins; the closed dot keeps the user's size. Removed: `but
 DataStore, unread. Kept: the home still finishes a `buttons_shown_by_fox` record an older version (task 9.7) left,
 and that record still keeps the strips down until then.
 
+## ADR-32 The floating dot switches full-screen gestures
+
+The user asked (2026-12-16) for the white dot to toggle full-screen gestures: the system's own navigation mode, MIUI's
+`force_fsg_nav_bar` (ADR-23, ADR-25), the same change as Settings → Shizuku → "Hide navigation buttons". The open row
+gets a last item, `DotItem.FULL_SCREEN_GESTURES`, after volume up, only while Fox can change the mode (the adb grant
+on MIUI, else Shizuku ready: `NavigationButtons.canChange`) and can read it; elsewhere the row is the five of ADR-31.
+Its mark is a phone with a gesture bar at its foot while they are on, three button dots while off.
+`NavigationButtons.switchable()` follows the setting with a `ContentObserver` (MIUI's Global key, else Secure
+`navigation_mode`) and Shizuku's status, so a change in the system's settings shows on the dot. A tap closes the row
+and turns them the other way, one change at a time, and forgets an older Fox's `buttons_shown_by_fox`, as the
+settings switch does. No new privilege: the paths of ADR-23 and ADR-25 only.
+
 ## Dependency log
 (append `- <lib> <version> — reason` when adding a dependency)
 - AGP (com.android.application) 9.4.0 — build system; built-in Kotlin, see ADR-11.

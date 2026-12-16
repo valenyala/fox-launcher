@@ -73,3 +73,12 @@ Each task is independent and opt-in for the user. Do not start this phase before
   fit the screen, the open row's cells narrow. Pure `NavWindows`, `NavDotCells` unit tested.
 - Device: switch on → any app, tap the dot → five items, each acts; dot at 72 dp → open row fits the screen; Settings
   → Shizuku has no "Apps with buttons" row.
+
+## 9.11 Full-screen gestures switch on the dot (user request, 2026-12-16, ADR-32)
+- Where Fox can change the navigation buttons (adb grant on MIUI, else Shizuku), the open dot ends with a switch:
+  a phone with a gesture bar while full-screen gestures are on, three dots while off. A tap closes the row and turns
+  them the other way (`NavigationButtons.setHidden`); a change in the system's settings shows on it. Pure
+  `NavDotCells` unit tested with and without the switch.
+- Device: with the grant (POCO) or Shizuku ready (emulator), open the dot → six items; tap the switch → the system's
+  buttons come back, mark shows three dots; tap again → hidden, mark shows the bar; change it in Settings → Shizuku →
+  the dot's mark follows; without grant or Shizuku → five items.

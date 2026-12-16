@@ -35,12 +35,14 @@ import dev.foxlauncher.feature.gestures.classifier.PointerSample
  * 25–56 ms before its first frame (POCO F3). [show] and [release] post to that thread.
  *
  * A fifth window, the floating [NavDot] (task 9.9, ADR-30), lives on the same thread: Back, Home,
- * Recents and volume in any app when the user turned it on (ADR-31).
+ * Recents and volume in any app when the user turned it on (ADR-31), and the switch for the
+ * system's full-screen gestures, which it hands to [onFullScreenGestures] (task 9.11, ADR-32).
  */
 class NavigationOverlay(
     private val context: Context,
     private val perform: (NavAction) -> Unit,
     onDotMoved: (NavDotPosition) -> Unit,
+    onFullScreenGestures: (Boolean) -> Unit,
 ) {
 
     private val thread = HandlerThread("FoxNavigation", Process.THREAD_PRIORITY_DISPLAY).apply { start() }
@@ -64,7 +66,7 @@ class NavigationOverlay(
         EdgeStrip(context, edge, NavGestureClassifier(edge, config), ::onResult, ::onTouched).also { it.layoutParams = params(edge) }
     }
 
-    private val dot = NavDot(context, windowManager, perform, onDotMoved)
+    private val dot = NavDot(context, windowManager, perform, onDotMoved, onFullScreenGestures)
 
     /** Puts up [windows] and takes the others down. */
     fun show(windows: NavWindows) {
@@ -82,6 +84,11 @@ class NavigationOverlay(
     /** Where the user last left the dot. */
     fun moveDot(position: NavDotPosition) {
         handler.post { dot.moveTo(position) }
+    }
+
+    /** The system's full-screen gestures on or off, or null where Fox cannot switch them. */
+    fun fullScreenGestures(on: Boolean?) {
+        handler.post { dot.setFullScreenGestures(on) }
     }
 
     /** Takes the windows down for good and ends their thread. */

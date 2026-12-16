@@ -24,17 +24,21 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 
 /**
  * Puts the [NavigationOverlay] up while it is wanted (task 3.8): the user turned navigation
  * gestures on, another app, one of Fox's settings screens or the open drawer is in front (the home
  * has its own gestures), and the screen is on and unlocked (the lock screen keeps its edges to itself).
  * The dot with Back, Home, Recents and volume shows over every app when the user turned it on (task
- * 9.9, ADR-30, ADR-31); [NavWindows] decides.
+ * 9.9, ADR-30, ADR-31); [NavWindows] decides. Where Fox can change the system's navigation buttons,
+ * the dot also switches full-screen gestures on and off (task 9.11, ADR-32).
  */
 class NavigationGestures @Inject constructor(
     private val settings: FoxSettings,
     private val homeVisibility: HomeVisibility,
+    private val navigationButtons: NavigationButtons,
+    private val buttonApps: ButtonAppLaunches,
     @param:MainDispatcher private val main: CoroutineDispatcher,
 ) {
 
@@ -42,13 +46,30 @@ class NavigationGestures @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     fun start(service: AccessibilityService): Job {
         val scope = CoroutineScope(main)
+        // One switch at a time: a tap while one is under way does nothing.
+        val switching = Mutex()
         val overlay = NavigationOverlay(
             context = service,
             perform = { action -> service.performGlobalAction(action.globalAction) },
             onDotMoved = { position -> scope.launch { settings.setNavDotPosition(position.encode()) } },
+            onFullScreenGestures = { on ->
+                scope.launch {
+                    if (!switching.tryLock()) return@launch
+                    try {
+                        // The user's own choice, as with the switch in settings: the home leaves it.
+                        buttonApps.forget()
+                        navigationButtons.setHidden(on)
+                    } finally {
+                        switching.unlock()
+                    }
+                }
+            },
         )
         return scope.launch {
             try {
+                launch {
+                    navigationButtons.switchable().collect { overlay.fullScreenGestures(it) }
+                }
                 launch {
                     combine(settings.navDotSizeDp, settings.navDotIdlePercent) { size, idle -> size to idle }
                         .collect { (size, idle) -> overlay.styleDot(size, idle) }

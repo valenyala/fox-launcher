@@ -23,11 +23,12 @@ import kotlin.math.hypot
 
 /**
  * The floating dot over other apps (task 9.9, user request, ADR-30): a tap opens it into a row of
- * Back, Home, Recents, volume down and volume up beside it, in every app (ADR-31); a tap on an
+ * Back, Home, Recents, volume down and volume up beside it, in every app (ADR-31), then the
+ * full-screen gestures switch where Fox can change them (task 9.11, ADR-32); a tap on an
  * item acts. Dragged, it follows the finger and snaps to
  * the nearer side edge when let go, at the height it was left, which [onMoved] hears so it is kept.
  * Idle, it fades so it is out of the way; open, it closes again after a while, on a touch
- * elsewhere, or after a navigation item. It is its own accessibility-overlay window, managed by
+ * elsewhere, or after a navigation item or the switch. It is its own accessibility-overlay window, managed by
  * itself on the overlay thread: it takes the touches on its own few cells and nowhere else.
  */
 @SuppressLint("ViewConstructor")
@@ -36,6 +37,7 @@ internal class NavDot(
     private val windowManager: WindowManager,
     private val perform: (NavAction) -> Unit,
     private val onMoved: (NavDotPosition) -> Unit,
+    private val switchFullScreenGestures: (Boolean) -> Unit,
 ) : View(context) {
 
     private val density = resources.displayMetrics.density
@@ -52,6 +54,10 @@ internal class NavDot(
 
     private var position = NavDotPosition.DEFAULT
     private var open = false
+
+    /** The system's full-screen gestures on or off, or null where Fox cannot switch them: no switch in the row. */
+    private var fullScreenGestures: Boolean? = null
+    private var cells = NavDotCells.of(fullScreenGesturesSwitch = false)
 
     private val params = WindowManager.LayoutParams(
         cell,
@@ -144,6 +150,22 @@ internal class NavDot(
         if (added) relayout()
     }
 
+    /** The system's full-screen gestures, as they change; null takes the switch out of the row. */
+    fun setFullScreenGestures(on: Boolean?) {
+        fullScreenGestures = on
+        val cells = NavDotCells.of(fullScreenGesturesSwitch = on != null)
+        if (cells !== this.cells) {
+            this.cells = cells
+            pressed = null
+            // Only the open row's width changes; the closed dot is never dragged while open.
+            if (added && open) {
+                relayout()
+                return
+            }
+        }
+        invalidate()
+    }
+
     override fun onConfigurationChanged(newConfig: Configuration?) {
         super.onConfigurationChanged(newConfig)
         // A rotation: the same side, the same share of the height.
@@ -165,8 +187,8 @@ internal class NavDot(
         params.gravity = Gravity.TOP or (if (position.right) Gravity.RIGHT else Gravity.LEFT)
         params.x = margin
         params.y = position.top(height, cell, minTop, bottomMargin)
-        rowCell = NavDotCells.width(cell, width - 2 * margin)
-        params.width = if (open) rowCell * NavDotCells.count else cell
+        rowCell = cells.width(cell, width - 2 * margin)
+        params.width = if (open) rowCell * cells.count else cell
         params.height = cell
     }
 
@@ -210,8 +232,8 @@ internal class NavDot(
                 downX = event.rawX
                 downY = event.rawY
                 val cell = cellAt(event.x)
-                onDot = cell == NavDotCells.dotCell(position.right) || !open
-                pressed = if (open) NavDotCells.itemAt(position.right, cell) else null
+                onDot = cell == cells.dotCell(position.right) || !open
+                pressed = if (open) cells.itemAt(position.right, cell) else null
                 if (pressed != null) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                 invalidate()
             }
@@ -223,7 +245,7 @@ internal class NavDot(
                     params.x = dragLeft + dx.toInt()
                     params.y = dragTop + dy.toInt()
                     windowManager.updateViewLayout(this, params)
-                } else if (pressed != null && (event.y !in 0f..height.toFloat() || NavDotCells.itemAt(position.right, cellAt(event.x)) != pressed)) {
+                } else if (pressed != null && (event.y !in 0f..height.toFloat() || cells.itemAt(position.right, cellAt(event.x)) != pressed)) {
                     pressed = null
                     invalidate()
                 }
@@ -262,6 +284,11 @@ internal class NavDot(
             // The system's own volume panel shows, as with the keys; the row stays open for more.
             DotItem.VOLUME_DOWN -> volume(AudioManager.ADJUST_LOWER)
             DotItem.VOLUME_UP -> volume(AudioManager.ADJUST_RAISE)
+            // The app in front may resize or reload as the system's bar comes or goes: the row closes.
+            DotItem.FULL_SCREEN_GESTURES -> fullScreenGestures?.let { on ->
+                setOpen(false)
+                switchFullScreenGestures(!on)
+            }
         }
     }
 
@@ -327,13 +354,13 @@ internal class NavDot(
             canvas.drawCircle(h / 2, h / 2, h * DOT_RADIUS, outline)
         }
         stroke.color = colors.onSurface
-        val count = if (open) NavDotCells.count else 1
+        val count = if (open) cells.count else 1
         val w = if (open) rowCell.toFloat() else h
         // A narrowed row narrows its marks with it.
         val m = minOf(w, h)
         for (i in 0 until count) {
             val cx = w * (i + 0.5f)
-            val item = if (open) NavDotCells.itemAt(position.right, i) else null
+            val item = if (open) cells.itemAt(position.right, i) else null
             if (item == null) {
                 // The dot's own mark: a ring around a point.
                 canvas.drawCircle(cx, h / 2, m * 0.2f, stroke)
@@ -383,6 +410,20 @@ internal class NavDot(
                 val px = cx + g * 0.8f
                 canvas.drawLine(px - g * 0.4f, cy, px + g * 0.4f, cy, stroke)
                 if (item == DotItem.VOLUME_UP) canvas.drawLine(px, cy - g * 0.4f, px, cy + g * 0.4f, stroke)
+            }
+            DotItem.FULL_SCREEN_GESTURES -> {
+                // A phone, with the gesture bar along its foot while full-screen gestures are on,
+                // three button dots while they are off.
+                canvas.drawRoundRect(cx - g * 0.8f, cy - g * 1.2f, cx + g * 0.8f, cy + g * 1.2f, g * 0.3f, g * 0.3f, stroke)
+                val fy = cy + g * 0.7f
+                if (fullScreenGestures == true) {
+                    canvas.drawLine(cx - g * 0.4f, fy, cx + g * 0.4f, fy, stroke)
+                } else {
+                    val surface = fill.color
+                    fill.color = stroke.color
+                    for (k in -1..1) canvas.drawCircle(cx + k * g * 0.4f, fy, g * 0.13f, fill)
+                    fill.color = surface
+                }
             }
         }
     }
