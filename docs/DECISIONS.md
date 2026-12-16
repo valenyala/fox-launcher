@@ -328,17 +328,17 @@ the screen less the margins; the closed dot keeps the user's size. Removed: `but
 DataStore, unread. Kept: the home still finishes a `buttons_shown_by_fox` record an older version (task 9.7) left,
 and that record still keeps the strips down until then.
 
-## ADR-32 The floating dot switches full-screen gestures
+## ADR-32 The floating dot switches Fox's edge gestures
 
-The user asked (2026-12-16) for the white dot to toggle full-screen gestures: the system's own navigation mode, MIUI's
-`force_fsg_nav_bar` (ADR-23, ADR-25), the same change as Settings → Shizuku → "Hide navigation buttons". The open row
-gets a last item, `DotItem.FULL_SCREEN_GESTURES`, after volume up, only while Fox can change the mode (the adb grant
-on MIUI, else Shizuku ready: `NavigationButtons.canChange`) and can read it; elsewhere the row is the five of ADR-31.
-Its mark is a phone with a gesture bar at its foot while they are on, three button dots while off.
-`NavigationButtons.switchable()` follows the setting with a `ContentObserver` (MIUI's Global key, else Secure
-`navigation_mode`) and Shizuku's status, so a change in the system's settings shows on the dot. A tap closes the row
-and turns them the other way, one change at a time, and forgets an older Fox's `buttons_shown_by_fox`, as the
-settings switch does. No new privilege: the paths of ADR-23 and ADR-25 only.
+The user asked (2026-12-16) for the white dot to toggle "the fullscreen gestures". First built the same day as a
+switch for the system's full-screen gestures (MIUI's `force_fsg_nav_bar`, ADR-23, ADR-25); turning them off brings
+the system's three buttons back, which the user did not want, and MIUI and Android have no third state. So the switch
+turns Fox's own edge gestures (task 3.8, ADR-20, the `navigation_gestures` setting, "Navigation gestures in apps")
+on and off. It is the last item of the open row, `DotItem.EDGE_GESTURES`, after volume up, always there: the dot
+shows only while the accessibility service runs, which is all the strips need. Seven cells at 72 dp are wider than a
+narrow phone, so `NavDotCells.width` narrows them as in ADR-31. Its mark is a phone with the three strips along its
+sides and foot while on, crossed out while off. A tap writes the setting and leaves the row open so the mark is seen
+to change; the settings switch and the dot follow the same key. The system's navigation is never touched from the dot.
 
 ## Dependency log
 (append `- <lib> <version> — reason` when adding a dependency)

@@ -1,10 +1,10 @@
 package dev.foxlauncher.feature.gestures.navigation
 
 /**
- * What the floating dot opens into, in this order, in every app (task 9.9, ADR-30, ADR-31); the
- * full-screen gestures switch only where Fox can change them (task 9.11, ADR-32).
+ * What the floating dot opens into, in this order, in every app (task 9.9, ADR-30, ADR-31), ending
+ * with the switch for Fox's edge gestures (task 9.11, ADR-32).
  */
-enum class DotItem { BACK, HOME, RECENTS, VOLUME_DOWN, VOLUME_UP, FULL_SCREEN_GESTURES }
+enum class DotItem { BACK, HOME, RECENTS, VOLUME_DOWN, VOLUME_UP, EDGE_GESTURES }
 
 /**
  * Where the dot rests: against the left or right edge, at [yFraction] of the height it may use, so
@@ -41,10 +41,12 @@ data class NavDotPosition(val right: Boolean, val yFraction: Float) {
 }
 
 /**
- * The open dot is a row of cells, the dot's own at the edge it rests on and its [DotItem]s in
+ * The open dot is a row of cells, the dot's own at the edge it rests on and the [DotItem]s in
  * their order beside it, so the row grows away from the edge. Pure, so it is unit tested.
  */
-class NavDotCells private constructor(private val items: List<DotItem>) {
+object NavDotCells {
+
+    private val items = DotItem.entries
 
     val count: Int = items.size + 1
 
@@ -62,12 +64,4 @@ class NavDotCells private constructor(private val items: List<DotItem>) {
      * [available], the screen's width less the margins, as at the largest size on a narrow phone.
      */
     fun width(size: Int, available: Int): Int = minOf(size, available / count).coerceAtLeast(1)
-
-    companion object {
-        private val withSwitch = NavDotCells(DotItem.entries)
-        private val withoutSwitch = NavDotCells(DotItem.entries - DotItem.FULL_SCREEN_GESTURES)
-
-        /** Back, Home, Recents and volume, then the full-screen gestures switch when Fox can change them. */
-        fun of(fullScreenGesturesSwitch: Boolean): NavDotCells = if (fullScreenGesturesSwitch) withSwitch else withoutSwitch
-    }
 }

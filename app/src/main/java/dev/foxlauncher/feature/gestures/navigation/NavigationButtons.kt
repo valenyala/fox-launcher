@@ -5,7 +5,6 @@ import android.content.ComponentCallbacks
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
-import android.database.ContentObserver
 import android.os.Build
 import android.os.SystemClock
 import android.provider.Settings
@@ -19,15 +18,6 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -66,40 +56,6 @@ class NavigationButtons @Inject constructor(
 
     /** Whether Fox can change the buttons now: itself ([writesDirectly]), else through Shizuku. */
     fun canChange(): Boolean = writesDirectly || shizuku.status.value == ShizukuStatus.READY
-
-    /**
-     * Hidden or not, as it changes, here or in the system's settings, while Fox can change it
-     * ([canChange]); null while it cannot, or cannot read it. For the floating dot's switch (task 9.11).
-     */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    fun switchable(): Flow<Boolean?> = combine(shizuku.status, settingChanges()) { _, _ -> }
-        .mapLatest { if (canChange()) isHidden() else null }
-        .distinctUntilChanged()
-        .flowOn(io)
-
-    /** Once at once, then at each change of the setting that says whether the buttons are hidden. */
-    private fun settingChanges(): Flow<Unit> = callbackFlow {
-        val resolver = context.contentResolver
-        val uri = if (miui) {
-            Settings.Global.getUriFor(ShellCommands.MIUI_FULL_SCREEN_GESTURES)
-        } else {
-            Settings.Secure.getUriFor(ShellCommands.NAVIGATION_MODE)
-        }
-        val observer = object : ContentObserver(null) {
-            override fun onChange(selfChange: Boolean) {
-                trySend(Unit)
-            }
-        }
-        val registered = try {
-            resolver.registerContentObserver(uri, false, observer)
-            true
-        } catch (e: SecurityException) {
-            FoxLog.w("Cannot follow the navigation setting", e)
-            false
-        }
-        trySend(Unit)
-        awaitClose { if (registered) resolver.unregisterContentObserver(observer) }
-    }.conflate()
 
     /**
      * True when it was done; false when neither way is available or it failed. With [awaitApplied],

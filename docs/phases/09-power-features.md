@@ -74,11 +74,10 @@ Each task is independent and opt-in for the user. Do not start this phase before
 - Device: switch on → any app, tap the dot → five items, each acts; dot at 72 dp → open row fits the screen; Settings
   → Shizuku has no "Apps with buttons" row.
 
-## 9.11 Full-screen gestures switch on the dot (user request, 2026-12-16, ADR-32)
-- Where Fox can change the navigation buttons (adb grant on MIUI, else Shizuku), the open dot ends with a switch:
-  a phone with a gesture bar while full-screen gestures are on, three dots while off. A tap closes the row and turns
-  them the other way (`NavigationButtons.setHidden`); a change in the system's settings shows on it. Pure
-  `NavDotCells` unit tested with and without the switch.
-- Device: with the grant (POCO) or Shizuku ready (emulator), open the dot → six items; tap the switch → the system's
-  buttons come back, mark shows three dots; tap again → hidden, mark shows the bar; change it in Settings → Shizuku →
-  the dot's mark follows; without grant or Shizuku → five items.
+## 9.11 Edge gestures switch on the dot (user request, 2026-12-16, ADR-32)
+- The open dot ends with a switch for Fox's edge gestures (`navigation_gestures`, task 3.8): a phone with the three
+  strips while on, crossed out while off. A tap flips the setting; the row stays open; Settings → Gestures follows.
+  The system's navigation buttons are never shown from the dot. Pure `NavDotCells` unit tested with seven cells.
+- Device: open the dot → six items; tap the switch → mark changes, the strips go or come in another app (swipe in
+  from the left edge); Settings → Gestures "Navigation gestures in apps" shows the same state; system buttons stay
+  hidden throughout.

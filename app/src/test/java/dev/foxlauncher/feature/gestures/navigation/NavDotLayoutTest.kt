@@ -1,7 +1,6 @@
 package dev.foxlauncher.feature.gestures.navigation
 
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import org.junit.Test
 
@@ -41,59 +40,30 @@ class NavDotLayoutTest {
 
     @Test
     fun theRowGrowsAwayFromTheEdge() {
-        val cells = NavDotCells.of(fullScreenGesturesSwitch = false)
-        // Left: [dot][Back][Home][Recents][down][up].
-        assertEquals(0, cells.dotCell(right = false))
+        // Left: [dot][Back][Home][Recents][down][up][edge gestures].
+        assertEquals(0, NavDotCells.dotCell(right = false))
         assertEquals(
-            listOf(null, DotItem.BACK, DotItem.HOME, DotItem.RECENTS, DotItem.VOLUME_DOWN, DotItem.VOLUME_UP),
-            (0..5).map { cells.itemAt(false, it) },
+            listOf(null, DotItem.BACK, DotItem.HOME, DotItem.RECENTS, DotItem.VOLUME_DOWN, DotItem.VOLUME_UP, DotItem.EDGE_GESTURES),
+            (0..6).map { NavDotCells.itemAt(false, it) },
         )
-        // Right: [Back][Home][Recents][down][up][dot].
-        assertEquals(5, cells.dotCell(right = true))
+        // Right: [Back][Home][Recents][down][up][edge gestures][dot].
+        assertEquals(6, NavDotCells.dotCell(right = true))
         assertEquals(
-            listOf(DotItem.BACK, DotItem.HOME, DotItem.RECENTS, DotItem.VOLUME_DOWN, DotItem.VOLUME_UP, null),
-            (0..5).map { cells.itemAt(true, it) },
+            listOf(DotItem.BACK, DotItem.HOME, DotItem.RECENTS, DotItem.VOLUME_DOWN, DotItem.VOLUME_UP, DotItem.EDGE_GESTURES, null),
+            (0..6).map { NavDotCells.itemAt(true, it) },
         )
-    }
-
-    @Test
-    fun theFullScreenGesturesSwitchComesLast() {
-        val cells = NavDotCells.of(fullScreenGesturesSwitch = true)
-        assertEquals(7, cells.count)
-        // Left: [dot][Back][Home][Recents][down][up][switch].
-        assertEquals(0, cells.dotCell(right = false))
-        assertEquals(
-            listOf(null, DotItem.BACK, DotItem.HOME, DotItem.RECENTS, DotItem.VOLUME_DOWN, DotItem.VOLUME_UP, DotItem.FULL_SCREEN_GESTURES),
-            (0..6).map { cells.itemAt(false, it) },
-        )
-        // Right: [Back][Home][Recents][down][up][switch][dot].
-        assertEquals(6, cells.dotCell(right = true))
-        assertEquals(DotItem.FULL_SCREEN_GESTURES, cells.itemAt(true, 5))
-        assertNull(cells.itemAt(true, 6))
-        assertNull(cells.itemAt(true, 7))
-    }
-
-    @Test
-    fun withoutTheSwitchTheRowHasNoSwitch() {
-        val cells = NavDotCells.of(fullScreenGesturesSwitch = false)
-        assertEquals(6, cells.count)
-        assertFalse((0 until cells.count).any { cells.itemAt(false, it) == DotItem.FULL_SCREEN_GESTURES })
     }
 
     @Test
     fun cellsOutsideTheRowHoldNothing() {
-        val cells = NavDotCells.of(fullScreenGesturesSwitch = false)
-        assertNull(cells.itemAt(right = false, cell = -1))
-        assertNull(cells.itemAt(right = false, cell = 6))
+        assertNull(NavDotCells.itemAt(right = false, cell = -1))
+        assertNull(NavDotCells.itemAt(right = false, cell = 7))
     }
 
     @Test
     fun theOpenRowNarrowsItsCellsOnlyWhenItWouldNotFit() {
-        val cells = NavDotCells.of(fullScreenGesturesSwitch = false)
-        assertEquals(48, cells.width(size = 48, available = 1000))
-        // Six 72s are 432, wider than 400: each cell gets 400 / 6.
-        assertEquals(66, cells.width(size = 72, available = 400))
-        // With the switch, seven: 400 / 7.
-        assertEquals(57, NavDotCells.of(fullScreenGesturesSwitch = true).width(size = 72, available = 400))
+        assertEquals(48, NavDotCells.width(size = 48, available = 1000))
+        // Seven 72s are 504, wider than 400: each cell gets 400 / 7.
+        assertEquals(57, NavDotCells.width(size = 72, available = 400))
     }
 }
