@@ -48,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
@@ -72,6 +73,7 @@ object GesturesTestTags {
     const val APP_CHOOSER = "gestures_app_chooser"
     const val SHORTCUT_PICKER = "gestures_shortcut_picker"
     const val NAVIGATION_SWITCH = "gestures_navigation_switch"
+    const val EDGE_GESTURE_APPS = "gestures_edge_gesture_apps"
     const val DOT_SWITCH = "gestures_dot_switch"
     const val DOT_SIZE = "gestures_dot_size"
     const val DOT_IDLE = "gestures_dot_idle"
@@ -82,6 +84,7 @@ fun GesturesScreen(
     viewModel: GesturesViewModel,
     onBack: () -> Unit,
     onOpenAccessibilitySettings: () -> Unit,
+    onOpenEdgeGestureApps: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -103,6 +106,7 @@ fun GesturesScreen(
         onSetNavDot = viewModel::setNavDot,
         onSetNavDotSize = viewModel::setNavDotSize,
         onSetNavDotIdle = viewModel::setNavDotIdle,
+        onOpenEdgeGestureApps = onOpenEdgeGestureApps,
     )
 }
 
@@ -111,8 +115,9 @@ fun GesturesScreen(
  * goes through an app chooser, "Open an app shortcut…" through the chooser and then that app's
  * shortcuts. Actions that need the accessibility service carry a shield, and the service's status
  * heads the list with a way to turn it on. Above the home gestures, the switch for the navigation
- * gestures in other apps (task 3.8) and the one for the floating dot (task 9.9); turning either on
- * while the service is not running shows how to turn the service on.
+ * gestures in other apps (task 3.8), the apps that keep them off (task 9.12) and the switch for
+ * the floating dot (task 9.9); turning either switch on while the service is not running shows how
+ * to turn the service on.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -129,6 +134,7 @@ fun GesturesContent(
     onSetNavDot: (Boolean) -> Unit = {},
     onSetNavDotSize: (Int) -> Unit = {},
     onSetNavDotIdle: (Int) -> Unit = {},
+    onOpenEdgeGestureApps: () -> Unit = {},
     iconContent: @Composable (AppEntry) -> Unit = { AppIcon(it, ROW_ICON_SIZE.dp) },
 ) {
     val appsByKey = remember(state.apps) { state.apps.associateBy { it.key } }
@@ -187,6 +193,24 @@ fun GesturesContent(
                             onSetNavigationGestures(on)
                             if (on && !serviceOn) showDisclosure = true
                         },
+                    )
+                }
+                item {
+                    ListItem(
+                        headlineContent = { Text(stringResource(R.string.edge_gesture_apps_title)) },
+                        supportingContent = {
+                            val count = state.edgeGestureAppsOff
+                            Text(
+                                if (count == 0) {
+                                    stringResource(R.string.edge_gesture_apps_none)
+                                } else {
+                                    pluralStringResource(R.plurals.edge_gesture_apps_count, count, count)
+                                },
+                            )
+                        },
+                        modifier = Modifier
+                            .clickable(onClick = onOpenEdgeGestureApps)
+                            .testTag(GesturesTestTags.EDGE_GESTURE_APPS),
                     )
                 }
                 item {

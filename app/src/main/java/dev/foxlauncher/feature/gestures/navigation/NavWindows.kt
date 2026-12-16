@@ -16,6 +16,8 @@ data class NavWindows(val strips: Boolean, val dot: Boolean) {
          * dot shows there too (user, 2026-12-11).
          * [systemButtonsByFox]: the system's buttons are showing because an older Fox turned them on
          * for a listed app (task 9.7): the user asked for buttons there, not gestures.
+         * [appWithoutStrips]: the app in front is one the user listed without edge gestures (task
+         * 9.12, ADR-33); the dot stays.
          */
         fun of(
             gesturesOn: Boolean,
@@ -23,10 +25,11 @@ data class NavWindows(val strips: Boolean, val dot: Boolean) {
             homeInFront: Boolean,
             unlocked: Boolean,
             systemButtonsByFox: Boolean,
+            appWithoutStrips: Boolean = false,
         ): NavWindows = when {
             !unlocked -> NONE
             homeInFront -> NavWindows(strips = false, dot = dotOn)
-            else -> NavWindows(strips = gesturesOn && !systemButtonsByFox, dot = dotOn)
+            else -> NavWindows(strips = gesturesOn && !systemButtonsByFox && !appWithoutStrips, dot = dotOn)
         }
     }
 }

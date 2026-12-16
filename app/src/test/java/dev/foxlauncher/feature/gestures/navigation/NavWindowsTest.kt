@@ -11,7 +11,8 @@ class NavWindowsTest {
         homeInFront: Boolean = false,
         unlocked: Boolean = true,
         systemButtonsByFox: Boolean = false,
-    ) = NavWindows.of(gesturesOn, dotOn, homeInFront, unlocked, systemButtonsByFox)
+        appWithoutStrips: Boolean = false,
+    ) = NavWindows.of(gesturesOn, dotOn, homeInFront, unlocked, systemButtonsByFox, appWithoutStrips)
 
     @Test
     fun anotherAppGetsTheStripsAndTheDotAsSwitched() {
@@ -30,6 +31,12 @@ class NavWindowsTest {
     @Test
     fun theLockScreenGetsNothing() {
         assertEquals(NavWindows.NONE, of(gesturesOn = true, dotOn = true, unlocked = false))
+    }
+
+    @Test
+    fun anAppListedWithoutEdgeGesturesKeepsTheStripsDownButNotTheDot() {
+        assertEquals(NavWindows(strips = false, dot = true), of(gesturesOn = true, dotOn = true, appWithoutStrips = true))
+        assertEquals(NavWindows.NONE, of(gesturesOn = true, appWithoutStrips = true))
     }
 
     @Test

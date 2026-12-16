@@ -47,6 +47,7 @@ import dev.foxlauncher.feature.home.HomeVisibility
 import dev.foxlauncher.feature.home.isDefaultLauncher
 import dev.foxlauncher.feature.shizuku.ShizukuAccess
 import dev.foxlauncher.feature.home.requestDefaultLauncherRole
+import dev.foxlauncher.feature.settings.EdgeGestureAppsScreen
 import dev.foxlauncher.feature.settings.GesturesScreen
 import dev.foxlauncher.feature.settings.HiddenAppsScreen
 import dev.foxlauncher.feature.settings.HomeSettingsScreen
@@ -294,7 +295,9 @@ class HomeActivity : ComponentActivity() {
                                 viewModel = hiltViewModel(),
                                 onBack = closeSettings,
                                 onOpenAccessibilitySettings = ::openAccessibilitySettings,
+                                onOpenEdgeGestureApps = { settings = settings + SettingsRoute.EDGE_GESTURE_APPS },
                             )
+                            SettingsRoute.EDGE_GESTURE_APPS -> EdgeGestureAppsScreen(hiltViewModel(), onBack = closeSettings)
                             SettingsRoute.WALLPAPER -> WallpaperSettingsScreen(
                                 viewModel = hiltViewModel(),
                                 onBack = closeSettings,

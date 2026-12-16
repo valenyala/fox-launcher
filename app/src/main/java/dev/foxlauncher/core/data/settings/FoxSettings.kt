@@ -159,6 +159,20 @@ class FoxSettings @Inject constructor(
     }
 
     /**
+     * Apps where the edge gestures stay off, however they were opened (task 9.12, ADR-33), as package
+     * names: the accessibility service tells them by the package of the window in front.
+     */
+    val appsWithoutEdgeGestures: Flow<Set<String>> = dataStore.data.map { it[Keys.APPS_WITHOUT_EDGE_GESTURES].orEmpty() }
+
+    suspend fun setAppWithoutEdgeGestures(packageName: String, without: Boolean) = withContext(io) {
+        dataStore.edit {
+            val current = it[Keys.APPS_WITHOUT_EDGE_GESTURES].orEmpty()
+            it[Keys.APPS_WITHOUT_EDGE_GESTURES] = if (without) current + packageName else current - packageName
+        }
+        Unit
+    }
+
+    /**
      * The floating dot in other apps, with volume up and down (task 9.9, ADR-30); off until the user
      * turns it on. Apps Fox opened with buttons get the dot, with Back, Home and Recents, either way.
      */
@@ -350,6 +364,7 @@ class FoxSettings @Inject constructor(
         val WIDGET_BACKGROUND_OPACITY = intPreferencesKey("widget_background_opacity")
         val GESTURE_MAP = stringPreferencesKey("gesture_map")
         val NAVIGATION_GESTURES = booleanPreferencesKey("navigation_gestures")
+        val APPS_WITHOUT_EDGE_GESTURES = stringSetPreferencesKey("apps_without_edge_gestures")
         val NAV_DOT = booleanPreferencesKey("nav_dot")
         val NAV_DOT_POSITION = stringPreferencesKey("nav_dot_position")
         val NAV_DOT_SIZE_DP = intPreferencesKey("nav_dot_size_dp")

@@ -15,9 +15,11 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Performs the system actions gestures map to (ADR-4, PLATFORM-NOTES G): notifications, quick
- * settings, lock, recents, power menu, screenshot. It asks for no events and reads no window
- * content; the app reaches it through the companion while the system keeps it bound. While bound
- * it also runs the navigation gestures over other apps, when they are turned on (task 3.8, ADR-20).
+ * settings, lock, recents, power menu, screenshot. It reads no window content; the app reaches it
+ * through the companion while the system keeps it bound. While bound it also runs the navigation
+ * gestures over other apps, when they are turned on (task 3.8, ADR-20). It asks for no events,
+ * except window-state changes while the user lists apps without edge gestures, whose package says
+ * which app is in front (task 9.12, ADR-33).
  */
 @AndroidEntryPoint
 class FoxAccessibilityService : AccessibilityService() {
@@ -37,7 +39,11 @@ class FoxAccessibilityService : AccessibilityService() {
         FoxLog.i("Accessibility service connected")
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            navigationGestures.onWindowStateChanged(event.packageName?.toString())
+        }
+    }
 
     override fun onInterrupt() = Unit
 

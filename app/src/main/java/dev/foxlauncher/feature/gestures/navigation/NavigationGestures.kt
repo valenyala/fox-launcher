@@ -7,7 +7,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.PowerManager
+import android.view.accessibility.AccessibilityEvent
 import androidx.core.content.ContextCompat
+import dev.foxlauncher.core.apps.AppRepository
 import dev.foxlauncher.core.common.MainDispatcher
 import dev.foxlauncher.core.data.settings.FoxSettings
 import dev.foxlauncher.feature.home.HomeVisibility
@@ -23,6 +25,8 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -31,18 +35,32 @@ import kotlinx.coroutines.launch
  * has its own gestures), and the screen is on and unlocked (the lock screen keeps its edges to itself).
  * The dot with Back, Home, Recents and volume shows over every app when the user turned it on (task
  * 9.9, ADR-30, ADR-31); [NavWindows] decides. The dot also turns the edge gestures on and off
- * (task 9.11, ADR-32).
+ * (task 9.11, ADR-32). While the user lists apps without edge gestures, the service hears which
+ * app comes to the front, and the strips stay down in those (task 9.12, ADR-33).
  */
 class NavigationGestures @Inject constructor(
     private val settings: FoxSettings,
     private val homeVisibility: HomeVisibility,
+    private val appRepository: AppRepository,
     @param:MainDispatcher private val main: CoroutineDispatcher,
 ) {
+    /** The app in front, while the service hears window events; null before the first or while it does not. */
+    private val appInFront = MutableStateFlow<String?>(null)
+
+    /** Packages with a launcher icon: only their windows take the front ([AppInFront]). Main thread. */
+    private var launchable: Set<String> = emptySet()
+    private var self = ""
+
+    /** From the service, on the main thread: a window of [packageName] came up. */
+    fun onWindowStateChanged(packageName: String?) {
+        appInFront.value = AppInFront.next(appInFront.value, packageName, launchable, self)
+    }
 
     /** Runs for [service] until the returned job is cancelled, which takes the overlay down. */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun start(service: AccessibilityService): Job {
         val scope = CoroutineScope(main)
+        self = service.packageName
         val overlay = NavigationOverlay(
             context = service,
             perform = { action -> service.performGlobalAction(action.globalAction) },
@@ -53,6 +71,15 @@ class NavigationGestures @Inject constructor(
             try {
                 launch {
                     settings.navigationGestures.collect { overlay.edgeGestures(it) }
+                }
+                launch {
+                    appRepository.apps.collect { apps -> launchable = apps.mapTo(HashSet()) { it.packageName } }
+                }
+                launch {
+                    // Whatever the edge gestures' switch, so the app in front is known when it turns on.
+                    settings.appsWithoutEdgeGestures.map { it.isNotEmpty() }
+                        .distinctUntilChanged()
+                        .collect { watch -> watchWindows(service, watch) }
                 }
                 launch {
                     combine(settings.navDotSizeDp, settings.navDotIdlePercent) { size, idle -> size to idle }
@@ -66,8 +93,9 @@ class NavigationGestures @Inject constructor(
                     homeVisibility.homeGesturesInFront,
                     screenUnlocked(service),
                     settings.buttonsShownByFox,
-                ) { (gestures, dot), homeInFront, unlocked, systemButtons ->
-                    NavWindows.of(gestures, dot, homeInFront, unlocked, systemButtons)
+                    combine(appInFront, settings.appsWithoutEdgeGestures) { app, without -> app != null && app in without },
+                ) { (gestures, dot), homeInFront, unlocked, systemButtons, appWithoutStrips ->
+                    NavWindows.of(gestures, dot, homeInFront, unlocked, systemButtons, appWithoutStrips)
                 }
                     // The home pauses and resumes around each new intent (a Home press on the home):
                     // only a pause that lasts puts the strips up. Taking them down is immediate, and
@@ -82,6 +110,19 @@ class NavigationGestures @Inject constructor(
                 overlay.release()
             }
         }
+    }
+
+    /**
+     * Window events only while some app is listed without edge gestures (task 9.12, ADR-33): the
+     * package of each window that comes up, nothing of its content (canRetrieveWindowContent stays
+     * false). Each one at once, so the strips are down before the first swipe in a listed app.
+     */
+    private fun watchWindows(service: AccessibilityService, watch: Boolean) {
+        if (!watch) appInFront.value = null
+        val info = service.serviceInfo ?: return
+        info.eventTypes = if (watch) AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED else 0
+        if (watch) info.notificationTimeout = 0
+        service.serviceInfo = info
     }
 
     private val NavAction.globalAction: Int

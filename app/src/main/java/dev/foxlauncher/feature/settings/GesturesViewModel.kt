@@ -42,6 +42,8 @@ data class GesturesUiState(
     val showMiuiLockHint: Boolean = false,
     /** Back, Home and Recents from the screen edges in other apps (task 3.8). */
     val navigationGestures: Boolean = false,
+    /** How many installed apps keep the edge gestures off (task 9.12). */
+    val edgeGestureAppsOff: Int = 0,
     /** The floating dot in other apps (task 9.9). */
     val navDot: Boolean = false,
     val navDotSizeDp: Int = FoxSettings.DEFAULT_NAV_DOT_SIZE_DP,
@@ -62,13 +64,13 @@ class GesturesViewModel @Inject constructor(
 
     val uiState: StateFlow<GesturesUiState> = combine(
         settings.gestureMap,
-        appRepository.apps,
+        combine(appRepository.apps, settings.appsWithoutEdgeGestures) { apps, without -> apps to EdgeGestureApps.count(apps, without) },
         statusChecks,
         FoxAccessibilityService.connected,
         combine(settings.navigationGestures, settings.navDot, settings.navDotSizeDp, settings.navDotIdlePercent) { gestures, dot, size, idle ->
             NavSwitches(gestures, dot, size, idle)
         },
-    ) { map, apps, _, _, nav ->
+    ) { map, (apps, edgeOff), _, _, nav ->
         GesturesUiState(
             rows = EDITABLE_GESTURES.map { GestureRow(it, map[it] ?: GestureAction.None) }.toImmutableList(),
             apps = apps,
@@ -76,6 +78,7 @@ class GesturesViewModel @Inject constructor(
             autoRestart = accessibilityRepair.isAvailable,
             showMiuiLockHint = IS_XIAOMI,
             navigationGestures = nav.gestures,
+            edgeGestureAppsOff = edgeOff,
             navDot = nav.dot,
             navDotSizeDp = nav.dotSizeDp,
             navDotIdlePercent = nav.dotIdlePercent,

@@ -340,6 +340,26 @@ narrow phone, so `NavDotCells.width` narrows them as in ADR-31. Its mark is a ph
 sides and foot while on, crossed out while off. A tap writes the setting and leaves the row open so the mark is seen
 to change; the settings switch and the dot follow the same key. The system's navigation is never touched from the dot.
 
+## ADR-33 Apps without edge gestures, told by the accessibility service's window events
+
+The user asked (2026-12-16) for "a list of apps whose full-screen gestures are off by default": Fox's edge strips
+(ADR-20) stay down in the apps listed in Settings → Gestures → "Apps without edge gestures"
+(`apps_without_edge_gestures`, package names, one row per package, the personal entry first). Asked, the user chose
+to follow the app in front however it was opened over Fox's own launches only (ADR-24's way), and that the dot's
+switch (ADR-32) stays the global setting: a listed app keeps the strips down whichever way it is set.
+Fox cannot tell the app in front without help, so the accessibility service now asks for
+`TYPE_WINDOW_STATE_CHANGED`, with `notificationTimeout` 0 so the strips are down before the first swipe, but only
+while the list has an app (whatever the edge gestures' switch, so the app is known when it turns on); otherwise it
+still asks for nothing (8.4's battery audit holds for users without a list). It reads the event's package name only;
+`canRetrieveWindowContent` stays false. `AppInFront` (pure) takes a window's package as the app in front only if it
+has a launcher icon or is Fox; SystemUI's shade and volume panel, keyboards and permission dialogs come up over an
+app without replacing it, and nothing says when they go. `NavWindows` keeps the strips down for a listed app; the dot
+stays. ADR-24's rejection of window events no longer holds for the strips: they need no relaunch, unlike a change of
+the system's navigation mode. The service description and the disclosure name it. Accepted: after the service
+(re)connects, or when the first app is listed, the app in front is unknown until a window comes up, so a listed app
+already open keeps the strips until then; an app with no launcher icon (opened by another app) leaves the one under
+it in front.
+
 ## Dependency log
 (append `- <lib> <version> — reason` when adding a dependency)
 - AGP (com.android.application) 9.4.0 — build system; built-in Kotlin, see ADR-11.

@@ -81,3 +81,11 @@ Each task is independent and opt-in for the user. Do not start this phase before
 - Device: open the dot → six items; tap the switch → mark changes, the strips go or come in another app (swipe in
   from the left edge); Settings → Gestures "Navigation gestures in apps" shows the same state; system buttons stay
   hidden throughout.
+
+## 9.12 Apps without edge gestures (user request, 2026-12-16, ADR-33)
+- Settings → Gestures → "Apps without edge gestures": a checklist, one row per package; in a listed app the strips
+  stay down however it was opened. While the list has apps, the accessibility service hears window-state events and
+  keeps their package only; pure `AppInFront`, `NavWindows` and `EdgeGestureApps` unit tested.
+- Device: list an app, open it from Fox, from Recents and from a notification → no edge swipe works, the dot does;
+  open an unlisted app → strips back; pull the shade or open the keyboard in a listed app → still none; empty the
+  list → `dumpsys accessibility` shows no event types for Fox.

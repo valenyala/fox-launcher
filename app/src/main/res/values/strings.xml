@@ -26,9 +26,9 @@
         <item quantity="other">The folder and the %1$d apps in it leave the home screen. The apps stay installed.</item>
     </plurals>
     <string name="accessibility_service_label">Fox gestures</string>
-    <string name="accessibility_service_description">Lets Fox Launcher open notifications and quick settings, lock the screen, show recent apps, the power menu or take a screenshot when you make a home-screen gesture, and lock the screen when you tap its Lock screen widget. If you turn on navigation gestures, it also places thin invisible strips along the screen edges in other apps, to go back, home or to recent apps when you swipe from them, and it shows a floating dot over apps and the home screen with Back, Home, Recents and volume buttons and a switch for those edge gestures. It does not read what is on your screen.</string>
+    <string name="accessibility_service_description">Lets Fox Launcher open notifications and quick settings, lock the screen, show recent apps, the power menu or take a screenshot when you make a home-screen gesture, and lock the screen when you tap its Lock screen widget. If you turn on navigation gestures, it also places thin invisible strips along the screen edges in other apps, to go back, home or to recent apps when you swipe from them, and it shows a floating dot over apps and the home screen with Back, Home, Recents and volume buttons and a switch for those edge gestures. If you list apps without edge gestures, it notes which app comes to the front, by its name only, to keep the strips off there. It does not read what is on your screen.</string>
     <string name="accessibility_disclosure_title">Allow system gestures?</string>
-    <string name="accessibility_disclosure">Fox Launcher uses the accessibility service only to perform system actions, such as opening notifications when you gesture, and, if you turn on navigation gestures, to catch swipes from the screen edges in other apps. It does not read screen content. Turn on \"Fox gestures\" in the accessibility settings.</string>
+    <string name="accessibility_disclosure">Fox Launcher uses the accessibility service only to perform system actions, such as opening notifications when you gesture, and, if you turn on navigation gestures, to catch swipes from the screen edges in other apps, and, if you list apps without them, to see which app is in front, by its name only. It does not read screen content. Turn on \"Fox gestures\" in the accessibility settings.</string>
     <string name="accessibility_stopped_title">Fox gestures stopped</string>
     <string name="accessibility_stopped">Android stopped the \"Fox gestures\" service, which happens when recent apps are cleared. In the accessibility settings, turn \"Fox gestures\" off and on again.</string>
     <string name="accessibility_open_settings">Open settings</string>
@@ -245,6 +245,13 @@
     <string name="gestures_miui_lock_hint">On this phone, clearing recent apps closes Fox. To keep it running, lock it in Security → Boost speed → Lock apps.</string>
     <string name="gestures_auto_restart_command" translatable="false">adb shell pm grant dev.foxlauncher android.permission.WRITE_SECURE_SETTINGS</string>
     <string name="gestures_navigation">Navigation gestures in apps</string>
+    <string name="edge_gesture_apps_title">Apps without edge gestures</string>
+    <string name="edge_gesture_apps_none">None. Keep the edge gestures off in some apps</string>
+    <plurals name="edge_gesture_apps_count">
+        <item quantity="one">%1$d app keeps them off</item>
+        <item quantity="other">%1$d apps keep them off</item>
+    </plurals>
+    <string name="edge_gesture_apps_explainer">In these apps the edge gestures stay off, however you open them, from Fox, a notification, Recents or a link. The dot\'s switch still turns them on and off everywhere else. To know which app is in front, Fox\'s accessibility service notes the name of each app that comes to the front, only while this list has apps; it reads nothing on the screen.</string>
     <string name="gestures_dot">Floating dot in apps</string>
     <string name="gestures_dot_summary">A dot over apps and the home screen: tap it for Back, Home, Recents, volume down and up, and a switch for the navigation gestures in apps. Drag it anywhere; it settles on the nearest side.</string>
     <string name="gestures_dot_size">Dot size</string>
